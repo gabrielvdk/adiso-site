@@ -62,6 +62,9 @@ export function saveImported(song) {
   library.songs.pop();
   return false;
 }
+/** The example song is added once; after that, deleting it is for good. */
+export const exampleSeeded = () => !!library.seeded;
+export function markExampleSeeded() { library.seeded = true; save('library', library); }
 export function deleteImported(id) {
   library.songs = library.songs.filter((s) => s.id !== id);
   save('library', library);

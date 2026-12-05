@@ -325,6 +325,22 @@ function renderHome() {
   if (!store.importedSongs().length) imp.innerHTML = '<p class="quiet">Nog geen eigen liedjes.</p>';
 }
 
+// ---------- The example "own song" ----------
+// On the first visit, "Mijn liedjes" gets one example so you see how an imported song works. You can delete it.
+async function seedExample() {
+  if (store.exampleSeeded()) return;
+  try {
+    const res = await fetch('piratenlied.musicxml');
+    if (!res.ok) return;
+    const song = importMusicXml(await res.text(), { id: 'voorbeeld-piratenlied', fileName: 'piratenlied.musicxml' });
+    song.title = 'Piratenlied (voorbeeld)';
+    if (!store.saveImported(song)) return;
+    store.markExampleSeeded();
+    if (!location.hash || location.hash === '#/') renderHome();
+  } catch (err) { console.warn('Voorbeeldliedje:', err); }
+}
+seedExample();
+
 // ---------- MusicXML import ----------
 $('importFile').onchange = async (e) => {
   const file = e.target.files[0];
