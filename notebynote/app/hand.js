@@ -2,7 +2,7 @@
 // and in the finger trainer. Fingertips sit exactly where they press; the rest of the hand follows.
 // The hand is one smooth outline (fingers, the webs between them, thumb, palm), with soft shading,
 // nails and knuckles drawn on top. Finger numbers sit in small bubbles just above the fingertips.
-import { el } from './staff.js?v=mxadm6fy';
+import { el } from './staff.js?v=mxadv3ac';
 
 let uid = 0;
 const P = (x, y) => ({ x, y });

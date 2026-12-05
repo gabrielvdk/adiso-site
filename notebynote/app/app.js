@@ -1,18 +1,18 @@
 // Note by Note (web version of Mijn Eerste Piano): songs, practice modes, MusicXML import and the trainers.
-import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadm6fy';
-import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadm6fy';
-import { StaffView } from './staff.js?v=mxadm6fy';
-import { builtinSongs, LEVELS } from './songs.js?v=mxadm6fy';
-import { startPosition as handStartPosition, positionAt } from './fingering.js?v=mxadm6fy';
-import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadm6fy';
-import * as store from './store.js?v=mxadm6fy';
-import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadm6fy';
-import { Microphone, keyOffset } from './pitch.js?v=mxadm6fy';
-import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadm6fy';
-import { drawHand, tipFor } from './hand.js?v=mxadm6fy';
-import { createTour } from './tour.js?v=mxadm6fy';
-import { lessonCourse } from './lessons.js?v=mxadm6fy';
-import { createConnectGuide } from './connect.js?v=mxadm6fy';
+import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadv3ac';
+import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadv3ac';
+import { StaffView } from './staff.js?v=mxadv3ac';
+import { builtinSongs, LEVELS } from './songs.js?v=mxadv3ac';
+import { positionAt } from './fingering.js?v=mxadv3ac';
+import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadv3ac';
+import * as store from './store.js?v=mxadv3ac';
+import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadv3ac';
+import { Microphone, keyOffset } from './pitch.js?v=mxadv3ac';
+import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadv3ac';
+import { drawHand, tipFor } from './hand.js?v=mxadv3ac';
+import { createTour } from './tour.js?v=mxadv3ac';
+import { lessonCourse } from './lessons.js?v=mxadv3ac';
+import { createConnectGuide } from './connect.js?v=mxadv3ac';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();
@@ -390,7 +390,6 @@ $('importFile').onchange = async (e) => {
 // =====================================================================
 const PLAN_STEPS = {
   listen: { label: 'Luister', mode: 'listen' },
-  position: { label: 'Hand op zijn plek', mode: 'position' },
   R: { label: 'Rechterhand, stap voor stap', mode: 'wait', hands: 'R' },
   L: { label: 'Linkerhand, stap voor stap', mode: 'wait', hands: 'L' },
   RL: { label: 'Samen, stap voor stap', mode: 'wait', hands: 'RL' },
@@ -401,7 +400,7 @@ const PLAN_STEPS = {
 const handsIn = (song) => [...new Set(song.notes.map((n) => n.hand ?? 'R'))].sort().reverse().join('');
 function planFor(song) {
   const h = handsIn(song);
-  const ids = ['listen', 'position', ...(h === 'RL' ? ['R', 'L', 'RL'] : [h]), 'slow', 'full', 'solo'];
+  const ids = ['listen', ...(h === 'RL' ? ['R', 'L', 'RL'] : [h]), 'slow', 'full', 'solo'];
   return ids.map((id) => ({ id, ...PLAN_STEPS[id], hands: PLAN_STEPS[id].hands ?? h }));
 }
 
@@ -415,6 +414,7 @@ const P = {
 /** Practising fills the screen: no header, no plan, just the music and the keys. */
 function setFocus(on) {
   document.body.classList.toggle('focus', on);
+  document.body.classList.remove('finished');
   $('songCard').hidden = on;
   $('practiceCard').hidden = !on;
   if (on && P.song) {
@@ -455,7 +455,7 @@ function openSong(id, focusStep = null) {
   if (focusStep) {
     const chosen = plan.find((s) => s.id === focusStep);
     setFocus(true);
-    applyPlanStep(chosen ?? next, !!chosen && chosen.mode !== 'position');
+    applyPlanStep(chosen ?? next, !!chosen);
     return;
   }
   setFocus(false);
@@ -501,7 +501,6 @@ function applyPlanStep(step, start) {
 }
 
 function syncControls() {
-  for (const b of $('modeSeg').children) b.classList.toggle('on', b.dataset.mode === P.mode);
   for (const b of $('handSeg').children) b.classList.toggle('on', b.dataset.hands === P.hands);
   $('barFrom').value = String(P.from);
   $('barTo').value = String(P.to);
@@ -509,7 +508,7 @@ function syncControls() {
   const si = plan.findIndex((s) => s.id === P.planStep);
   const st = plan[si];
   const onPlan = st && st.mode === P.mode && st.hands === P.hands;
-  const modeName = { listen: 'Luisteren', position: 'Handpositie', wait: 'Stap voor stap', tempo: 'Op tempo' }[P.mode];
+  const modeName = { listen: 'Luisteren', wait: 'Stap voor stap', tempo: 'Op tempo' }[P.mode];
   $('focusStep').textContent = onPlan ? `Stap ${si + 1} van ${plan.length}: ${st.label}` : `Vrij oefenen: ${modeName}`;
   const timed = P.mode === 'tempo' || P.mode === 'listen';
   $('speedSeg').hidden = !timed;
@@ -517,12 +516,13 @@ function syncControls() {
   $('metroBtn').hidden = P.mode !== 'tempo';
   $('metroBtn').setAttribute('aria-pressed', String(P.metro));
   $('metroBtn').classList.toggle('on', P.metro);
-  $('viewSeg').hidden = P.mode !== 'position';
+  $('handBtn').hidden = P.mode !== 'wait';
+  $('handBtn').setAttribute('aria-pressed', String(handShown()));
+  $('handBtn').classList.toggle('on', handShown());
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
   const extra = [!whole && `maat ${P.from + 1}–${P.to + 1}`, $('names').checked && 'namen'].filter(Boolean);
   $('moreInfo').textContent = extra.length ? `· ${extra.join(', ')}` : '';
   $('moreOpts').classList.toggle('active', extra.length > 0);
-  for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.view === (settings.handView === 'numbers' ? 'numbers' : 'hand'));
 }
 
 /** Rebuilds the staff and resets the run for the current choices (no run started). */
@@ -531,7 +531,7 @@ function setup() {
   syncControls();
   // As big as fits between the bar above and the keys below.
   P.staff.maxHeight = Math.max(100, window.innerHeight - $('keysWrap').offsetHeight - (innerHeight < 500 ? 150 : 210));
-  P.staff.setSong(P.song, { hands: P.hands, names: $('names').checked, fingers: $('fingers').checked });
+  P.staff.setSong(P.song, { hands: P.hands, names: $('names').checked, fingers: $('fingers').checked || handShown() });
   const [a, b] = section();
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
   P.staff.section(whole ? null : a, whole ? null : b);
@@ -547,12 +547,11 @@ function setup() {
   P.staff.scrollTo(a);
   const intro = {
     listen: 'Luister eerst hoe het klinkt en kijk welke toetsen oplichten.',
-    position: 'Leg je hand op de goede plek. Daarna speel je het liedje stap voor stap, met de hand in beeld. Wil je meteen spelen? Druk op Start.',
     wait: 'De app wacht op elke noot. Neem rustig de tijd om te lezen.',
     tempo: P.planStep === 'solo' && !P.metro ? 'Helemaal zelf: geen metronoom en geen lampjes. Na één maat aftellen begint het.' : P.metro ? 'Speel mee met de metronoom. Na één maat aftellen begint het.' : 'Zonder metronoom: na één maat aftellen speel je op je eigen gevoel.',
   }[P.mode];
   message(intro);
-  if (P.mode === 'wait' || P.mode === 'position') startRun();
+  if (P.mode === 'wait') startRun();
 }
 
 /** [from, to) beats of the chosen bars. */
@@ -580,11 +579,10 @@ function startRun() {
   resetStartButtons();
   $('result').hidden = true;
   P.running = true;
-  if (P.mode !== 'wait' && P.mode !== 'position') { $('startBtn').hidden = true; $('stopBtn').hidden = false; }
+  if (P.mode !== 'wait') { $('startBtn').hidden = true; $('stopBtn').hidden = false; }
   if (P.mode === 'wait') startWait();
   else if (P.mode === 'tempo') startTempo();
   else if (P.mode === 'listen') startListen();
-  else if (P.mode === 'position') startHandPosition();
 }
 
 // ---------- Step by step (wait mode) ----------
@@ -620,13 +618,13 @@ function coachCurrent() {
   const n = cur[0];
   const hand = (x) => ((x.hand ?? 'R') === 'L' ? 'links' : 'rechts');
   if (cur.length > 1) {
-    const fingers = $('fingers').checked || P.mode === 'position' ? ` (vingers ${cur.map((x) => `${x.finger ?? '?'} ${hand(x)}`).join(', ')})` : '';
+    const fingers = $('fingers').checked || handShown() ? ` (vingers ${cur.map((x) => `${x.finger ?? '?'} ${hand(x)}`).join(', ')})` : '';
     // The microphone hears one note at a time; wait mode also accepts the notes of a chord one after another.
     if (inputMode() === 'mic') message(`Akkoord van ${cur.length} noten. De microfoon hoort één noot tegelijk: speel ze rustig na elkaar${fingers}.`);
     else message(`Akkoord: speel ${cur.length} noten tegelijk${fingers}.`);
   } else if (n.shift && n.finger) {
     message(`Let op: je hand verhuist! Speel deze noot met vinger ${n.finger}${P.hands === 'RL' ? ` ${hand(n)}` : ''}.`);
-  } else if (($('fingers').checked || P.mode === 'position') && n.finger) {
+  } else if (($('fingers').checked || handShown()) && n.finger) {
     message(`Speel de blauwe noot met vinger ${n.finger}${P.hands === 'RL' ? ` ${hand(n)}` : ''}.`);
   } else {
     message('Speel de blauwe noot.');
@@ -694,8 +692,7 @@ function finishWait() {
   P.staff.scrollTo(section()[0]);
   const stars = w.stars;
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
-  const planId = P.mode === 'position' ? 'position' : P.hands;
-  if (whole && stars >= 2) store.markStep(P.song.id, planId, P.mode === 'position' ? 0 : stars);
+  if (whole && stars >= 2) store.markStep(P.song.id, P.hands, stars);
   hideHandLayer();
   const praise = stars === 3 ? 'Super gelezen!' : stars === 2 ? 'Goed gedaan!' : 'Gelukt! Nog een keer, dan gaat het nog beter.';
   const lines = [`${w.correct} goed, ${w.wrong} mis${w.hints ? `, ${w.hints} keer hulp nodig` : ''}.`];
@@ -849,61 +846,14 @@ function startListen() {
   P.raf = requestAnimationFrame(tick);
 }
 
-// ---------- Hand position ----------
-function startHandPosition() {
-  const pos = handStartPosition(P.song);
-  P.position = [];
-  for (const hand of ['R', 'L']) {
-    if (!P.hands.includes(hand) || !pos[hand]) continue;
-    for (const k of pos[hand]) P.position.push({ hand, ...k });
-  }
-  P.posIndex = 0;
-  P.staff.paint(() => '');
-  // Make sure every finger has its key on screen.
-  const ps = P.position.map((k) => k.pitch);
-  keyboard.build(Math.min(keyboard.low, ...ps.map((p) => p - 2)), Math.max(keyboard.high, ...ps.map((p) => p + 2)));
-  showPositionTarget();
-}
-
-function showPositionTarget() {
-  const all = P.position;
-  const t = all[P.posIndex];
-  const wanted = new Map(all.map((k) => [k.pitch, k.hand]));
-  const withHand = settings.handView !== 'numbers';
-  const screen = new Map(all.map((k) => [k.pitch, { cls: 'hint', label: withHand ? '' : k.finger }]));
-  if (t) screen.set(t.pitch, { cls: 'target', label: withHand ? '' : t.finger });
-  setLights(wanted, screen);
-  if (withHand) {
-    showHandLayer(['R', 'L'].filter((h) => all.some((k) => k.hand === h))
-      .map((h) => ({ hand: h, keys: all.filter((k) => k.hand === h), on: t?.hand === h ? t.finger : 0 })));
-  } else hideHandLayer();
-  if (!t) {
-    store.markStep(P.song.id, 'position');
-    renderPlan();
-    message('Je hand staat klaar! Laat hem zo liggen: nu speel je het liedje, stap voor stap.', 'good');
-    P.timers.push(setTimeout(() => { if (P.mode === 'position' && !P.wait) startHandPlay(); }, 1400));
-    return;
-  }
-  const handName = t.hand === 'L' ? 'linkerhand' : 'rechterhand';
-  const fname = ['', 'duim', 'wijsvinger', 'middelvinger', 'ringvinger', 'pink'][t.finger];
-  const letter = inputMode() === 'keys' ? computer.label(t.pitch) : '';
-  message(`Leg je ${handName} op ${marksWord()}. Speel nu met vinger ${t.finger} (${fname}) de ${dutchName(t.pitch, P.song.key < 0)}${letter ? ` (letter ${letter})` : ''}.`);
-}
-
-/** Hand position, part two: play the song step by step while the hand on screen follows along. */
-function startHandPlay() {
-  stopRun();
-  $('result').hidden = true;
-  resetStartButtons();
-  P.running = true;
-  P.position = null;
-  startWait();
-}
+// ---------- The hand on the keys (step by step) ----------
+/** Step by step with "Hand" on: a hand on the keys follows the song, the finger that plays is lit. */
+const handShown = () => P.mode === 'wait' && settings.showHand;
 
 /** Draws the hand(s) where they lie for the current note, with the finger that plays lit. */
 function showPlayingHand() {
   const w = P.wait;
-  if (P.mode !== 'position' || !w || w.finished) { hideHandLayer(); return; }
+  if (!handShown() || !w || w.finished) { hideHandLayer(); return; }
   const beat = w.current[0].beat;
   const hands = [];
   for (const h of ['R', 'L']) {
@@ -913,21 +863,7 @@ function showPlayingHand() {
     const now = w.remaining.find((n) => (n.hand ?? 'R') === h);
     hands.push({ hand: h, keys, on: now?.finger ?? 0 });
   }
-  if (settings.handView === 'numbers') {
-    hideHandLayer();
-    const screen = new Map();
-    for (const h of hands) for (const k of h.keys) screen.set(k.pitch, { cls: 'hint', label: k.finger });
-    keyboard.set(screen);
-  } else showHandLayer(hands);
-}
-
-function onPositionNote(pitch) {
-  if (P.wait) { onWaitNote(pitch); return; }
-  const t = P.position?.[P.posIndex];
-  if (!t) return;
-  if (pitch === t.pitch) { P.posIndex++; showPositionTarget(); return; }
-  const other = P.position.find((k) => k.pitch === pitch && k.hand === t.hand);
-  message(other ? `Dat was vinger ${other.finger}. Probeer vinger ${t.finger}.` : `Dat was een ${dutchName(pitch)}. Vinger ${t.finger} hoort op de ${dutchName(t.pitch, P.song.key < 0)}.`, 'wrong');
+  showHandLayer(hands);
 }
 
 // ---------- Finished: again or next, without leaving the focus view ----------
@@ -954,13 +890,17 @@ function offerNext(passed) {
   nb.classList.toggle('ghost', !passed);
 }
 function resetStartButtons() {
-  $('startBtn').textContent = 'Start';
-  $('startBtn').classList.remove('ghost');
+  const restart = P.mode === 'wait';
+  $('startBtn').textContent = restart ? 'Opnieuw beginnen' : 'Start';
+  $('startBtn').classList.toggle('ghost', restart);
   $('nextBtn').hidden = true;
+  document.body.classList.remove('finished');
 }
 
 // ---------- Results, controls ----------
 function showResult(title, stars, lines, hard) {
+  document.body.classList.add('finished');
+  hideHandLayer();
   const r = $('result');
   r.hidden = false;
   r.innerHTML = '<h3></h3><div class="stars"></div><div class="lines"></div><div class="row"></div>';
@@ -983,17 +923,12 @@ function showResult(title, stars, lines, hard) {
 function onSongNote(pitch, timeMs) {
   if (P.mode === 'wait') onWaitNote(pitch);
   else if (P.mode === 'tempo') onTempoNote(pitch, timeMs);
-  else if (P.mode === 'position') onPositionNote(pitch);
 }
 
-$('modeSeg').onclick = (e) => { const m = e.target.closest('button')?.dataset.mode; if (m) { P.mode = m; setup(); } };
-$('viewSeg').onclick = (e) => {
-  const v = e.target.closest('button')?.dataset.view;
-  if (!v) return;
-  settings.handView = v;
+$('handBtn').onclick = () => {
+  settings.showHand = !settings.showHand;
   store.saveSettings();
-  syncControls();
-  if (P.mode === 'position' && P.position) showPositionTarget();
+  setup();
 };
 $('handSeg').onclick = (e) => { const h = e.target.closest('button')?.dataset.hands; if (h) { P.hands = h; setup(); } };
 $('speedSeg').onclick = (e) => { const s = e.target.closest('button')?.dataset.speed; if (s) { P.speed = Number(s); setup(); } };
@@ -1010,7 +945,7 @@ $('barTo').onchange = () => { P.to = Number($('barTo').value); P.from = Math.min
 $('wholeSong').onclick = () => { P.from = 0; P.to = P.song.bars.length - 1; setup(); };
 $('names').onchange = () => { settings.names = $('names').checked; store.saveSettings(); setup(); };
 $('fingers').onchange = () => { settings.fingers = $('fingers').checked; store.saveSettings(); setup(); };
-$('startBtn').onclick = () => (P.mode === 'position' ? startHandPlay() : startRun());
+$('startBtn').onclick = () => startRun();
 $('stopBtn').onclick = () => { stopRun(); setup(); };
 window.addEventListener('resize', () => { if (!$('view-song').hidden && P.song && !P.running) setup(); });
 
@@ -1245,7 +1180,6 @@ mic.expect = () => {
   if (tour.active) return tour.waiting != null ? [tour.waiting] : [];
   if ($('view-song').hidden || !P.running) return [];
   if (P.mode === 'wait' && P.wait && !P.wait.finished) return P.wait.remaining.map((n) => n.pitch);
-  if (P.mode === 'position') { const t = P.position?.[P.posIndex]; return t ? [t.pitch] : []; }
   return [];
 };
 window.noteByNote = { mic }; // for looking into the microphone from the console: noteByNote.mic.trace

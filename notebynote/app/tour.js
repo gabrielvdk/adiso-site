@@ -1,7 +1,7 @@
 // The tutorial: a short tour along the screens that shows how the app works.
 // It starts by itself on the first visit and can be replayed any time with "? Uitleg" in the header.
-import { dutchName } from './music.js?v=mxadm6fy';
-import { chime } from './audio.js?v=mxadm6fy';
+import { dutchName } from './music.js?v=mxadv3ac';
+import { chime } from './audio.js?v=mxadv3ac';
 
 /** Steps. `route`: screen to show; `target`: element to point at; `play`: a key to try (MIDI pitch). */
 const STEPS = (ctx) => [
@@ -39,7 +39,7 @@ const STEPS = (ctx) => [
     route: '#/liedje/mary',
     target: '.plan',
     title: 'Het oefenplan',
-    text: 'Elk liedje heeft een oefenplan. Volg de stappen: eerst <b>luisteren</b>, dan je <b>hand op de goede plek</b> leggen, dan stap voor stap spelen dan <b>op tempo</b> en tot slot <b>helemaal zelf</b>, zonder metronoom en lampjes. Een vinkje betekent: gedaan.',
+    text: 'Elk liedje heeft een oefenplan. Volg de stappen: eerst <b>luisteren</b>, dan <b>stap voor stap</b> spelen (met een hand op de toetsen die laat zien welke vinger speelt), dan <b>op tempo</b> en tot slot <b>helemaal zelf</b>, zonder metronoom en lampjes. Een vinkje betekent: gedaan.',
   },
   {
     route: '#/liedje/mary',

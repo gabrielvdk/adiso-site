@@ -399,3 +399,6 @@ body.focus .result { margin-top:8px; padding:10px 16px; display:flex; align-item
 body.focus .result h3 { font-size:20px; }
 body.focus .result .lines p { margin:2px 0; }
 body.focus .result .row { margin-top:0; }
+
+/* Done with a step: no keys, room for the result */
+body.focus.finished .keyswrap { display:none; }

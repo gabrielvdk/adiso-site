@@ -8,7 +8,7 @@
 // 4. Each lesson adds only a few notes, lets you meet them one by one, read them yourself, and ends with a
 //    melody that uses only notes you already know. Afterwards the app plays your melody back.
 // Melodies are traditional or long out of copyright.
-import { LETTERS } from './music.js?v=mxadm6fy';
+import { LETTERS } from './music.js?v=mxadv3ac';
 
 /** 'C4' → diatonic step (0 = middle C). */
 export function stepOf(name) {

@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS = {
   sound: 'auto',       // 'auto' (keyboard when connected, else tablet), 'tablet', 'keyboard'
   input: 'auto',       // how you play: 'auto', 'midi', 'mic' (microphone), 'keys' (computer keyboard), 'screen'
   micTuning: {},       // the piano as heard by the microphone, per key: { pitch: semitones off } (Instellingen > Stemmen)
-  handView: 'hand',    // hand position: 'hand' (a hand on the keys) or 'numbers' (finger numbers on the keys)
+  showHand: true,      // step by step: a hand on the keys that follows the song (and finger numbers on the notes)
   tourSeen: false,     // the tutorial has been shown once
 };
 export const settings = load('settings', DEFAULT_SETTINGS);
