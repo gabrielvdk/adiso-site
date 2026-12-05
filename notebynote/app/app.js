@@ -53,10 +53,14 @@ const computer = {
 };
 // How you play: 'midi' (keyboard with a cable), 'mic' (later), 'keys' (computer keyboard) or 'screen' (tapping).
 // Keys and taps always work; the choice decides what the app shows and says.
+// Phones and tablets (touch as the main input) have no computer keyboard to play on.
+const touchDevice = matchMedia('(hover: none) and (pointer: coarse)').matches;
+document.documentElement.classList.toggle('touch', touchDevice);
 function inputMode() {
-  if (settings.input && settings.input !== 'auto') return settings.input;
+  const s = settings.input;
+  if (s && s !== 'auto' && !(s === 'keys' && touchDevice)) return s;
   if (midi.name) return 'midi';
-  return matchMedia('(pointer: coarse)').matches ? 'screen' : 'keys';
+  return touchDevice ? 'screen' : 'keys';
 }
 /** True when hints light up on the keyboard itself. */
 const lamps = () => inputMode() === 'midi' && !!midi.name;
