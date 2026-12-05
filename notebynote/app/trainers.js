@@ -3,6 +3,7 @@ import { pitchOf, spell, spelledName, dutchName } from './music.js';
 import { whitePitch } from './fingering.js';
 import { drawSingleNote, el } from './staff.js';
 import { chime } from './audio.js';
+import { drawHandCard } from './hand.js';
 
 const ROUND = 20;
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -121,8 +122,8 @@ export function readingTrainer(ctx) {
     const n = S.cur.note;
     if (S.cur.wrong) {
       drawSingleNote($('readStaff'), { step: n.step, alter: n.alter, clef: n.clef, label: spelledName(n.step, n.alter) });
-      msg(`Dit is de ${spelledName(n.step, n.alter)}. Het lampje laat zien waar hij zit.`);
-    } else msg('Kijk naar het lampje.');
+      msg(`Dit is de ${spelledName(n.step, n.alter)}. Kijk naar ${ctx.lookAt([S.cur.pitch])}.`);
+    } else msg(`Kijk naar ${ctx.lookAt([S.cur.pitch])}.`);
   }
 
   function msg(t, kind = '') { $('readMsg').textContent = t; $('readMsg').className = `message ${kind}`; }
@@ -219,26 +220,6 @@ export const FINGER_LEVELS = [
 ];
 const FINGER_NAMES = ['', 'duim', 'wijsvinger', 'middelvinger', 'ringvinger', 'pink'];
 
-/** Draws a hand seen from above, with numbered fingers; `on` is the finger to highlight. */
-function drawHand(svg, hand, on) {
-  svg.replaceChildren();
-  const X = [66, 92, 120, 148, 175], TOP = [98, 30, 18, 30, 54], W = [32, 29, 29, 29, 26];
-  const mx = (x) => (hand === 'L' ? 220 - x : x);
-  const palmX = hand === 'L' ? 220 - 70 - 120 : 70;
-  el('rect', { class: 'finger-shape', x: palmX, y: 110, width: 120, height: 92, rx: 34 }, svg);
-  X.forEach((x, i) => {
-    const f = i + 1;
-    const cx = mx(x);
-    const g = el('g', {}, svg);
-    if (f === 1) g.setAttribute('transform', `rotate(${hand === 'L' ? 30 : -30} ${cx} 170)`);
-    el('rect', { class: `finger-shape${f === on ? ' on' : ''}`, x: cx - W[i] / 2, y: TOP[i], width: W[i], height: (f === 1 ? 176 : 150) - TOP[i], rx: W[i] / 2 }, g);
-    const t = el('text', { x: cx, y: TOP[i] + 26, 'text-anchor': 'middle', class: f === on ? 'on' : '' }, g);
-    t.textContent = String(f);
-  });
-  const label = el('text', { x: 110, y: 216, 'text-anchor': 'middle', 'font-size': 14 }, svg);
-  label.textContent = hand === 'L' ? 'linkerhand' : 'rechterhand';
-}
-
 export function fingerTrainer(ctx) {
   const { $, keyboard, setLights, lightsOff, settings, store } = ctx;
   let S = null;
@@ -268,9 +249,9 @@ export function fingerTrainer(ctx) {
     $('fingerCount').textContent = '';
     $('fingerBig').textContent = '';
     const thumbs = level.keys.filter((k) => k.finger === 1);
-    drawHand($('hand'), thumbs[0].hand, 1);
+    drawHandCard($('hand'), thumbs[0].hand, 1);
     showPosition();
-    msg(`Leg je ${thumbs.length > 1 ? 'handen' : thumbs[0].hand === 'L' ? 'linkerhand' : 'rechterhand'} op de lampjes: de duim op de ${thumbs.map((k) => dutchName(k.pitch)).join(' en de ')}. Speel dan met je duim om te beginnen.`);
+    msg(`Leg je ${thumbs.length > 1 ? 'handen' : thumbs[0].hand === 'L' ? 'linkerhand' : 'rechterhand'} op ${ctx.marksWord()}: de duim op de ${thumbs.map((k) => dutchName(k.pitch)).join(' en de ')}. Speel dan met je duim om te beginnen.`);
     $('fingerPlay').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -283,7 +264,7 @@ export function fingerTrainer(ctx) {
     S.cur = { key: k, t0: performance.now(), wrong: 0, hinted: false };
     $('fingerCount').textContent = `${S.i + 1} van ${ROUND}`;
     $('fingerBig').textContent = String(k.finger);
-    drawHand($('hand'), k.hand, k.finger);
+    drawHandCard($('hand'), k.hand, k.finger);
     const two = S.level.keys.some((x) => x.hand !== k.hand);
     msg(`Vinger ${k.finger}: je ${FINGER_NAMES[k.finger]}${two ? (k.hand === 'L' ? ', linkerhand' : ', rechterhand') : ''}.`);
     timerBar($('fingerTimer').firstElementChild, settings.hintDelay);
@@ -295,7 +276,7 @@ export function fingerTrainer(ctx) {
     S.cur.hinted = true;
     const k = S.cur.key;
     setLights(new Map([[k.pitch, k.hand]]), new Map([[k.pitch, { cls: 'target', label: k.finger }]]));
-    msg(`Vinger ${k.finger} ligt op de ${dutchName(k.pitch)}: kijk naar het lampje.`);
+    msg(`Vinger ${k.finger} ligt op de ${dutchName(k.pitch)}: kijk naar ${ctx.lookAt([k.pitch])}.`);
   }
 
   function onNote(pitch) {
@@ -325,7 +306,7 @@ export function fingerTrainer(ctx) {
     if (other) {
       msg(`Dat was vinger ${other.finger}${other.hand !== c.key.hand ? ` van je ${other.hand === 'L' ? 'linker' : 'rechter'}hand` : ''}. Zoek vinger ${c.key.finger}.`, 'wrong');
     } else {
-      msg('Die toets hoort niet bij je hand. Leg je hand terug op de lampjes.', 'wrong');
+      msg('Die toets hoort niet bij je hand. Leg je hand terug op ' + ctx.marksWord() + '.', 'wrong');
       showPosition();
       setTimeout(() => { if (S?.cur === c && !c.hinted) lightsOff(); }, 1500);
     }

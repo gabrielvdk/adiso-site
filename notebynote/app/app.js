@@ -8,6 +8,8 @@ import { musicXmlText, partsOf, importMusicXml } from './musicxml.js';
 import * as store from './store.js';
 import { tone, click, audioTimeOf } from './audio.js';
 import { readingTrainer, fingerTrainer } from './trainers.js';
+import { drawHand, tipFor } from './hand.js';
+import { createTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();
@@ -24,6 +26,68 @@ function playNote(pitch, seconds = 0.45, atPerfMs = null) {
   else tone(pitch, seconds, atPerfMs ? audioTimeOf(atPerfMs) : null);
 }
 
+// Computer keyboard as a piano, like in music software: the bottom letter row (Z S X D C …) is one octave,
+// the top row (Q 2 W 3 E …) the octave above it. Physical keys (e.code), so it works on any layout.
+const LOWER = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'];
+const UPPER = ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP', 'BracketLeft', 'Equal', 'BracketRight'];
+const codeLabel = (c) => ({ Comma: ',', Period: '.', Semicolon: ';', Slash: '/', BracketLeft: '[', BracketRight: ']', Equal: '=' }[c] ?? c.replace(/^(Key|Digit)/, ''));
+const computer = {
+  base: 48, // the pitch under Z
+  pitch(code) {
+    const u = UPPER.indexOf(code);
+    if (u >= 0) return this.base + 12 + u;
+    const l = LOWER.indexOf(code);
+    return l >= 0 ? this.base + l : null;
+  },
+  label(p) {
+    const i = p - this.base;
+    if (i >= 0 && i < 12) return codeLabel(LOWER[i]);
+    if (i >= 12 && i - 12 < UPPER.length) return codeLabel(UPPER[i - 12]);
+    return '';
+  },
+  shift(octaves) {
+    this.base = Math.max(24, Math.min(72, this.base + 12 * octaves));
+    updatePcBar();
+    keyboard.paint();
+  },
+};
+// How you play: 'midi' (keyboard with a cable), 'mic' (later), 'keys' (computer keyboard) or 'screen' (tapping).
+// Keys and taps always work; the choice decides what the app shows and says.
+function inputMode() {
+  if (settings.input && settings.input !== 'auto') return settings.input;
+  if (midi.name) return 'midi';
+  return matchMedia('(pointer: coarse)').matches ? 'screen' : 'keys';
+}
+/** True when hints light up on the keyboard itself. */
+const lamps = () => inputMode() === 'midi' && !!midi.name;
+/** Where to look for a hint, e.g. "de toets die oplicht op het scherm (letter Q)". */
+function lookAt(pitches) {
+  const many = pitches.length > 1;
+  if (lamps()) return many ? 'de lampjes op het keyboard' : 'het lampje op het keyboard';
+  const letters = inputMode() === 'keys' ? pitches.map((p) => computer.label(p)).filter(Boolean) : [];
+  const where = many ? 'de toetsen die oplichten op het scherm' : 'de toets die oplicht op het scherm';
+  return letters.length ? `${where} (letter${letters.length > 1 ? 's' : ''} ${letters.join(' en ')})` : where;
+}
+const marksWord = () => (lamps() ? 'de lampjes' : 'de gekleurde toetsen');
+/** Letters on the keys and the hint bar, only when playing on the computer keyboard. */
+const showLetters = () => inputMode() === 'keys';
+function renderInput() {
+  const mode = inputMode();
+  for (const b of $('inputSeg').children) b.classList.toggle('on', b.dataset.input === mode);
+  const st = $('status');
+  st.hidden = mode !== 'midi';
+  st.textContent = midi.name ? midi.name : 'Niet verbonden';
+  st.title = midi.name ? 'Verbonden' : 'Klik om te verbinden';
+  st.classList.toggle('on', !!midi.name);
+  st.classList.toggle('off', !midi.name);
+  updatePcBar();
+  keyboard.paint();
+}
+function updatePcBar() {
+  $('pcbar').hidden = !showLetters();
+  $('octLabel').textContent = `Z = ${dutchNameWithOctave(computer.base)} · Q = ${dutchNameWithOctave(computer.base + 12)}`;
+}
+
 const keyboard = {
   low: 48, high: 84,
   marks: new Map(),
@@ -33,6 +97,9 @@ const keyboard = {
     while (high % 12 !== 11 && high % 12 !== 4) high++;
     if (low === this.low && high === this.high && $('keys').childElementCount) return;
     this.low = low; this.high = high;
+    // Put the letters where the music is: the top row (Q = C) around the middle, the bottom row an octave lower.
+    computer.base = Math.max(24, Math.min(72, 12 * Math.round((low + high) / 24) - 12));
+    updatePcBar();
     const box = $('keys');
     box.replaceChildren();
     const whites = [];
@@ -53,6 +120,7 @@ const keyboard = {
       box.appendChild(k);
     }
     this.paint();
+    drawHandLayer();
   },
   /** marks: Map pitch -> { cls: 'hint'|'target'|'wrongkey', label } */
   set(marks) { this.marks = marks; this.paint(); },
@@ -65,7 +133,8 @@ const keyboard = {
       k.classList.toggle('wrongkey', m?.cls === 'wrongkey');
       const label = m?.label ?? '';
       const c = p % 12 === 0 ? dutchNameWithOctave(p) : '';
-      k.innerHTML = `${label !== '' ? `<span class="f">${label}</span>` : ''}${c ? `<span class="c">${c}</span>` : ''}`;
+      const letter = showLetters() ? computer.label(p) : '';
+      k.innerHTML = `${label !== '' ? `<span class="f">${label}</span>` : ''}${letter ? `<span class="k">${letter}</span>` : ''}${c ? `<span class="c">${c}</span>` : ''}`;
     }
   },
 };
@@ -87,9 +156,47 @@ function setLights(wanted, screen = null) {
 }
 const lightsOff = () => setLights(new Map());
 
+// A hand lying on the on-screen keys (hand position). hands: [{ hand, keys: [{ finger, pitch }], on }]
+let handHands = null;
+function showHandLayer(hands) { handHands = hands; drawHandLayer(); }
+function hideHandLayer() {
+  handHands = null;
+  $('handLayer').setAttribute('hidden', '');
+  $('handLayer').replaceChildren();
+  $('keysWrap').style.paddingBottom = '';
+}
+function drawHandLayer() {
+  if (!handHands) return;
+  const svg = $('handLayer');
+  const box = $('keys');
+  const kr = box.getBoundingClientRect();
+  const white = box.querySelector('.key.white')?.getBoundingClientRect().width;
+  if (!kr.width || !white) return;
+  const H = kr.height, unit = Math.min(white, 40);
+  svg.replaceChildren();
+  svg.removeAttribute('hidden');
+  let bottom = H;
+  for (const h of handHands) {
+    const tips = [...h.keys].sort((x, y) => x.finger - y.finger).map((k) => {
+      const r = box.querySelector(`.key[data-pitch="${k.pitch}"]`)?.getBoundingClientRect();
+      return r ? tipFor({ x: r.left - kr.left, width: r.width }, isBlack(k.pitch), k.finger, H) : null;
+    });
+    if (tips.every(Boolean)) bottom = Math.max(bottom, drawHand(svg, { hand: h.hand, tips, w: unit, on: h.on }));
+  }
+  svg.style.top = `${box.offsetTop}px`;
+  svg.style.height = `${bottom}px`;
+  svg.setAttribute('viewBox', `0 0 ${kr.width} ${bottom}`);
+  $('keysWrap').style.paddingBottom = `${bottom - H}px`;
+}
+let resizeFrame = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(drawHandLayer); });
+
 // Every key press, from the keyboard or the screen, goes to the active screen.
 let noteHandler = null;
-function handleNote(pitch, timeMs) { noteHandler?.(pitch, timeMs); }
+function handleNote(pitch, timeMs) {
+  if (tour.active) { tour.note(pitch); return; }
+  noteHandler?.(pitch, timeMs);
+}
 
 // =====================================================================
 // Routing between screens
@@ -103,6 +210,7 @@ function route() {
   leaveView?.();
   leaveView = null;
   noteHandler = null;
+  hideHandLayer();
   lightsOff();
   const hash = location.hash.replace(/^#\/?/, '');
   const [name, arg] = hash.split('/');
@@ -294,6 +402,8 @@ function syncControls() {
   $('barFrom').value = String(P.from);
   $('barTo').value = String(P.to);
   $('speed').disabled = P.mode === 'wait' || P.mode === 'position';
+  $('viewSeg').hidden = P.mode !== 'position';
+  for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.view === (settings.handView === 'numbers' ? 'numbers' : 'hand'));
 }
 
 /** Rebuilds the staff and resets the run for the current choices (no run started). */
@@ -314,7 +424,7 @@ function setup() {
   P.staff.paint(() => '');
   P.staff.scrollTo(a);
   const intro = {
-    listen: 'Luister eerst hoe het klinkt. De lampjes laten zien welke toetsen het zijn.',
+    listen: 'Luister eerst hoe het klinkt en kijk welke toetsen oplichten.',
     position: 'Leg je hand op de goede plek voordat je begint.',
     wait: 'De app wacht op elke noot. Neem rustig de tijd om te lezen.',
     tempo: 'Speel mee met de metronoom. Na één maat aftellen begint het.',
@@ -339,6 +449,7 @@ function stopRun() {
   for (const t of P.timers) clearTimeout(t);
   P.timers = [];
   lightsOff();
+  hideHandLayer();
   if ($('stopBtn')) { $('stopBtn').hidden = true; $('startBtn').hidden = false; }
 }
 
@@ -419,8 +530,9 @@ function scheduleHint() {
       showHint(true);
       const names = P.wait.remaining.map((n) => noteName(n)).join(' en ');
       // After a mistake, say the name as well: reading it again with the name helps to remember.
-      if (P.mistakeOnStep === P.wait.index) message(`Het lampje laat het zien: dit is de ${names}.`);
-      else message('Kijk naar het lampje op het keyboard.');
+      const ps = P.wait.remaining.map((n) => n.pitch);
+      if (P.mistakeOnStep === P.wait.index) message(`Dit is de ${names}: kijk naar ${lookAt(ps)}.`);
+      else message(`Kijk naar ${lookAt(ps)}.`);
     }, settings.hintDelay * 1000);
   }
 }
@@ -458,7 +570,7 @@ function finishWait() {
   const planId = P.hands;
   if (whole && stars >= 2) store.markStep(P.song.id, planId, stars);
   const praise = stars === 3 ? 'Super gelezen!' : stars === 2 ? 'Goed gedaan!' : 'Gelukt! Nog een keer, dan gaat het nog beter.';
-  const lines = [`${w.correct} goed, ${w.wrong} mis${w.hints ? `, ${w.hints} keer een lampje nodig` : ''}.`];
+  const lines = [`${w.correct} goed, ${w.wrong} mis${w.hints ? `, ${w.hints} keer hulp nodig` : ''}.`];
   if (!whole) lines.push('Je hebt een stukje geoefend. Speel het hele stuk om je oefenplan af te vinken.');
   else if (stars < 2) lines.push('Met twee sterren of meer vink je deze stap af.');
   showResult(praise, stars, lines, w.hardBars());
@@ -617,6 +729,9 @@ function startHandPosition() {
   }
   P.posIndex = 0;
   P.staff.paint(() => '');
+  // Make sure every finger has its key on screen.
+  const ps = P.position.map((k) => k.pitch);
+  keyboard.build(Math.min(keyboard.low, ...ps.map((p) => p - 2)), Math.max(keyboard.high, ...ps.map((p) => p + 2)));
   showPositionTarget();
 }
 
@@ -624,9 +739,14 @@ function showPositionTarget() {
   const all = P.position;
   const t = all[P.posIndex];
   const wanted = new Map(all.map((k) => [k.pitch, k.hand]));
-  const screen = new Map(all.map((k) => [k.pitch, { cls: 'hint', label: k.finger }]));
-  if (t) screen.set(t.pitch, { cls: 'target', label: t.finger });
+  const withHand = settings.handView !== 'numbers';
+  const screen = new Map(all.map((k) => [k.pitch, { cls: 'hint', label: withHand ? '' : k.finger }]));
+  if (t) screen.set(t.pitch, { cls: 'target', label: withHand ? '' : t.finger });
   setLights(wanted, screen);
+  if (withHand) {
+    showHandLayer(['R', 'L'].filter((h) => all.some((k) => k.hand === h))
+      .map((h) => ({ hand: h, keys: all.filter((k) => k.hand === h), on: t?.hand === h ? t.finger : 0 })));
+  } else hideHandLayer();
   if (!t) {
     store.markStep(P.song.id, 'position');
     renderPlan();
@@ -636,7 +756,8 @@ function showPositionTarget() {
   }
   const handName = t.hand === 'L' ? 'linkerhand' : 'rechterhand';
   const fname = ['', 'duim', 'wijsvinger', 'middelvinger', 'ringvinger', 'pink'][t.finger];
-  message(`Leg je ${handName} op de lampjes. Speel nu met vinger ${t.finger} (${fname}) de ${dutchName(t.pitch, P.song.key < 0)}.`);
+  const letter = inputMode() === 'keys' ? computer.label(t.pitch) : '';
+  message(`Leg je ${handName} op ${marksWord()}. Speel nu met vinger ${t.finger} (${fname}) de ${dutchName(t.pitch, P.song.key < 0)}${letter ? ` (letter ${letter})` : ''}.`);
 }
 
 function onPositionNote(pitch) {
@@ -686,6 +807,14 @@ function onSongNote(pitch, timeMs) {
 }
 
 $('modeSeg').onclick = (e) => { const m = e.target.closest('button')?.dataset.mode; if (m) { P.mode = m; setup(); } };
+$('viewSeg').onclick = (e) => {
+  const v = e.target.closest('button')?.dataset.view;
+  if (!v) return;
+  settings.handView = v;
+  store.saveSettings();
+  syncControls();
+  if (P.mode === 'position' && P.position) showPositionTarget();
+};
 $('handSeg').onclick = (e) => { const h = e.target.closest('button')?.dataset.hands; if (h) { P.hands = h; setup(); } };
 $('speed').onchange = () => { P.speed = Number($('speed').value); setup(); };
 $('barFrom').onchange = () => { P.from = Number($('barFrom').value); P.to = Math.max(P.to, P.from); setup(); };
@@ -700,7 +829,7 @@ window.addEventListener('resize', () => { if (!$('view-song').hidden && P.song &
 // =====================================================================
 // Trainers and settings
 // =====================================================================
-const ctx = { $, keyboard, setLights, lightsOff, playNote, settings, store, setNoteHandler: (fn) => { noteHandler = fn; } };
+const ctx = { $, lookAt, marksWord, keyboard, setLights, lightsOff, playNote, settings, store, setNoteHandler: (fn) => { noteHandler = fn; } };
 const reading = readingTrainer(ctx);
 const fingers = fingerTrainer(ctx);
 
@@ -728,9 +857,7 @@ function log(line) {
 }
 
 midi.addEventListener('change', () => {
-  $('status').textContent = midi.name ? `Verbonden: ${midi.name}` : 'Geen keyboard';
-  $('status').classList.toggle('on', !!midi.name);
-  $('connect').hidden = !!midi.name;
+  renderInput();
 });
 midi.addEventListener('note', (e) => {
   const ev = e.detail;
@@ -741,25 +868,50 @@ midi.addEventListener('note', (e) => {
 });
 
 async function connect() {
-  if (!midi.supported) { $('status').textContent = 'Deze browser kan geen MIDI. Gebruik Chrome of Edge.'; return; }
-  try { await midi.connect(); } catch (err) { $('status').textContent = `Geen toegang tot MIDI: ${err.message}`; }
+  const st = $('status');
+  if (!midi.supported) { st.hidden = false; st.textContent = 'Kan niet in deze browser: gebruik Chrome of Edge'; return; }
+  try { await midi.connect(); } catch (err) { st.hidden = false; st.textContent = 'Geen toegang tot MIDI'; st.title = err.message; return; }
+  if (!midi.name) { st.textContent = 'Geen keyboard gevonden'; st.title = 'Sluit het keyboard aan met de USB-kabel en klik hier opnieuw'; }
 }
-$('connect').onclick = connect;
+$('status').onclick = () => { if (!midi.name) connect(); };
+$('inputSeg').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  settings.input = b.dataset.input;
+  store.saveSettings();
+  renderInput();
+  if (settings.input === 'midi' && !midi.name) connect();
+};
 window.addEventListener('pagehide', () => midi.setLights(new Map()));
-// Computer keys for trying things out without a keyboard: a w s e d f t g y h u j k = C4..C5.
-const KEYMAP = 'awsedftgyhujk';
+// Computer keys: see LOWER / UPPER above. Arrow left/right move the letters an octave.
 window.addEventListener('keydown', (e) => {
+  if (tour.key(e)) { e.preventDefault(); return; }
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  const i = KEYMAP.indexOf(e.key.toLowerCase());
-  if (i < 0) return;
-  const p = 60 + i + (e.shiftKey ? -12 : 0);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { computer.shift(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return; }
+  const p = computer.pitch(e.code);
+  if (p == null) return;
+  e.preventDefault();
   playNote(p);
   flash(p);
   handleNote(p, performance.now());
 });
+$('octDown').onclick = () => computer.shift(-1);
+$('octUp').onclick = () => computer.shift(1);
+
+// Tutorial: once by itself, and again with "? Uitleg".
+const tour = createTour({
+  connected: () => midi.name,
+  mode: inputMode,
+  lightKey: (p) => setLights(new Map([[p, 'R']])),
+  lightsOff,
+  done: () => { if (!settings.tourSeen) { settings.tourSeen = true; store.saveSettings(); } },
+});
+$('tourBtn').onclick = () => tour.start();
 
 initSettings();
 route();
+renderInput();
+if (!settings.tourSeen) setTimeout(() => tour.start(), 400);
 // Chrome remembers the MIDI permission; connect straight away when it was granted before.
 navigator.permissions?.query({ name: 'midi' }).then((p) => { if (p.state === 'granted') connect(); }).catch(() => {});
 

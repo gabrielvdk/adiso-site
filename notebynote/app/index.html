@@ -11,15 +11,23 @@
 </head>
 <body>
 <header class="top">
-  <a href="#/" class="brand"><img src="icon.svg" alt="" width="30" height="30">Note by <span>Note</span></a>
+  <a href="#/" class="brand"><img src="icon.svg" alt="" width="30" height="30"><span>Note by <b>Note</b></span></a>
   <nav>
     <a href="#/" data-nav="home">Liedjes</a>
     <a href="#/lezen" data-nav="lezen">Noten lezen</a>
     <a href="#/vingers" data-nav="vingers">Vingers</a>
     <a href="#/instellingen" data-nav="instellingen">Instellingen</a>
   </nav>
-  <div id="status" class="status">Geen keyboard</div>
-  <button id="connect" class="small">Keyboard verbinden</button>
+  <button id="tourBtn" class="small light" title="Laat zien hoe de app werkt">? Uitleg</button>
+  <div class="inputpick">
+    <div class="seg light" id="inputSeg" role="group" aria-label="Hoe speel je?">
+      <button data-input="midi" title="Keyboard of digitale piano met een USB-kabel (MIDI)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 6v7M12 6v7M17 6v7"/></svg><span>Keyboard</span></button>
+      <button data-input="mic" title="Piano of keyboard zonder kabel: de app luistert via de microfoon. Komt binnenkort." disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Microfoon</span></button>
+      <button data-input="keys" title="Spelen op je computertoetsenbord: de letters staan op de toetsen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Toetsenbord</span></button>
+      <button data-input="screen" title="Tikken op de piano op het scherm (tablet)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Scherm</span></button>
+    </div>
+    <div id="status" class="status" hidden></div>
+  </div>
 </header>
 
 <main>
@@ -83,6 +91,10 @@
         <button id="wholeSong" class="ghost small">Hele stuk</button>
         <label class="check"><input type="checkbox" id="names"> Nootnamen</label>
         <label class="check"><input type="checkbox" id="fingers"> Vingers</label>
+        <div class="seg small" id="viewSeg" role="group" aria-label="Wat je ziet op de toetsen" hidden>
+          <button data-view="numbers">Nummers</button>
+          <button data-view="hand">Hand</button>
+        </div>
       </div>
       <div class="staffbox"><svg id="staff" role="img" aria-label="Bladmuziek"></svg></div>
       <div class="row between">
@@ -101,7 +113,7 @@
   <section id="view-lezen" class="view" hidden>
     <div class="card">
       <h1>Noten lezen</h1>
-      <p class="quiet">Je ziet één noot. Speel hem op het keyboard, op precies de goede plek. Hoe sneller je hem vindt, hoe beter je kunt lezen. Een lampje helpt als het te lang duurt, maar zelf vinden telt het meest.</p>
+      <p class="quiet">Je ziet één noot. Speel hem op precies de goede plek. Hoe sneller je hem vindt, hoe beter je kunt lezen. Duurt het te lang, dan licht de toets op, maar zelf vinden telt het meest.</p>
       <div id="readLevels" class="levelpick"></div>
     </div>
     <div id="readPlay" class="card trainer" hidden>
@@ -125,7 +137,7 @@
   <section id="view-vingers" class="view" hidden>
     <div class="card">
       <h1>Vingers</h1>
-      <p class="quiet">Elke vinger heeft een nummer: de duim is 1, de pink is 5. Leg je hand op de lampjes en speel de vinger die je ziet. Zo leer je zonder te kijken welke vinger welke toets speelt.</p>
+      <p class="quiet">Elke vinger heeft een nummer: de duim is 1, de pink is 5. Leg je hand op de gekleurde toetsen (of de lampjes van je keyboard) en speel de vinger die je ziet. Zo leer je zonder te kijken welke vinger welke toets speelt.</p>
       <div id="fingerLevels" class="levelpick"></div>
     </div>
     <div id="fingerPlay" class="card trainer" hidden>
@@ -183,7 +195,18 @@
     </div>
   </section>
 
-  <div id="keys" class="keys" aria-label="Toetsen op het scherm"></div>
+  <div id="keysWrap" class="keyswrap">
+    <div id="pcbar" class="pcbar" hidden>
+      <p><b>Spelen op je computertoetsenbord:</b> de letters staan op de toetsen. Onderste rij letters = laag, bovenste rij = hoog.</p>
+      <div class="oct">
+        <button id="octDown" class="ghost small" aria-label="Letters een octaaf lager">◀</button>
+        <span id="octLabel"></span>
+        <button id="octUp" class="ghost small" aria-label="Letters een octaaf hoger">▶</button>
+      </div>
+    </div>
+    <div id="keys" class="keys" aria-label="Toetsen op het scherm"></div>
+    <svg id="handLayer" class="handlayer" hidden aria-hidden="true"></svg>
+  </div>
 </main>
 
 <dialog id="partDialog">

@@ -24,7 +24,7 @@ h3 { margin:0 0 6px; font-size:17px; font-weight:700; }
 .top { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:18px; padding:10px 24px; background:var(--blue); color:#fff; flex-wrap:wrap; }
 .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; letter-spacing:-0.3px; color:#fff; text-decoration:none; }
 .brand img { border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.35); }
-.brand span { color:#FFB48C; }
+.brand b { color:#FFB48C; font-weight:inherit; }
 .top nav { display:flex; gap:4px; flex:1; flex-wrap:wrap; }
 .top nav a { padding:6px 14px; border-radius:999px; text-decoration:none; color:rgba(255,255,255,.88); font-weight:500; }
 .top nav a:hover { background:rgba(255,255,255,.12); color:#fff; }
@@ -32,8 +32,16 @@ h3 { margin:0 0 6px; font-size:17px; font-weight:700; }
 .status { font-size:14px; padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); }
 .status.on { background:#fff; color:var(--green); border-color:#fff; }
 .status.on::before { content:'● '; }
-.top #connect { background:transparent; border:1.5px solid rgba(255,255,255,.7); color:#fff; }
-.top #connect:hover { background:rgba(255,255,255,.12); }
+/* How you play: keyboard (MIDI), microphone, computer keys or the screen */
+.inputpick { display:flex; align-items:center; gap:8px; }
+.seg.light { border-color:rgba(255,255,255,.6); }
+.seg.light button { background:transparent; color:#fff; display:inline-flex; align-items:center; gap:6px; padding:6px 12px; font-size:15px; }
+.seg.light button + button { border-left:1px solid rgba(255,255,255,.3); }
+.seg.light button:hover:not(:disabled) { background:rgba(255,255,255,.14); }
+.seg.light button.on { background:#fff; color:var(--blue); }
+.seg.light button:disabled { opacity:.5; }
+.status.off { background:rgba(255,255,255,.14); cursor:pointer; }
+@media (max-width: 1100px) { .seg.light button span { display:none; } }
 
 main { max-width:1180px; margin:0 auto; padding:20px 24px 24px; }
 .card { background:var(--soft); border:1px solid var(--line); border-radius:var(--radius); padding:20px 24px; margin-bottom:16px; }
@@ -164,11 +172,22 @@ svg.single { width:100%; max-width:380px; }
 .timer { height:8px; background:var(--soft); border-radius:4px; overflow:hidden; margin-top:10px; }
 .timer div { height:100%; width:0; background:var(--accent); }
 .bignum { font-size:96px; font-weight:800; color:var(--blue); line-height:1; letter-spacing:-2px; }
-.hand { width:100%; max-width:260px; }
-.hand .finger-shape { fill:#F6E4D6; stroke:#C29878; stroke-width:2; }
-.hand .finger-shape.on { fill:var(--blue); stroke:var(--blue); }
-.hand text { font-weight:800; font-size:20px; fill:#6D4C33; }
-.hand text.on { fill:#fff; }
+.hand { width:100%; max-width:300px; }
+/* The hand (hand.js): soft skin with an outline, nails, knuckles; numbers in badges on the fingers. */
+.hand-outline path { fill:#B9876A; stroke:#B9876A; stroke-width:2.4; stroke-linejoin:round; }
+.hand-shape path.hand-on { filter:brightness(1.04) saturate(1.1); }
+.hand-crease { fill:none; stroke:rgba(150,92,66,.45); stroke-width:1.2; stroke-linecap:round; }
+.hand-knuckle { fill:rgba(255,255,255,.35); }
+.hand-nail { stroke:rgba(176,118,96,.45); stroke-width:.8; }
+.hand-badge { fill:#fff; stroke:var(--blue); stroke-width:1.5; }
+.hand-badge.on { fill:var(--accent); stroke:#fff; stroke-width:2; }
+.hand-num { font-weight:800; fill:var(--blue); }
+.hand-num.on { fill:#fff; }
+.hand-ring { fill:none; stroke:var(--accent); stroke-width:3; animation:ring 1.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes ring { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.35; transform:scale(1.25); } }
+.hand-keys rect { fill:#fff; stroke:#C6CBD5; }
+.hand-keys rect.black { fill:var(--ink); stroke:var(--ink); }
+.hand-label { font-size:14px; fill:var(--quiet); }
 .mastery { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .mastery span { padding:4px 10px; border-radius:999px; font-size:14px; background:#fff; border:1px solid var(--line); }
 .mastery span.good { background:#DDF3E6; border-color:#DDF3E6; color:var(--green); }
@@ -186,3 +205,33 @@ dialog select { width:100%; margin:10px 0 16px; }
   .keys { height:120px; }
   .intro h1 { font-size:32px; }
 }
+
+/* Help button in the header */
+.top button.light { background:transparent; color:#fff; border-color:rgba(255,255,255,.55); }
+.top button.light:hover { background:rgba(255,255,255,.14); }
+
+/* Computer keyboard: the letters on the keys and the bar above them */
+.keyswrap { position:relative; max-width:1180px; margin:4px auto 0; }
+.keyswrap .keys { margin:0; }
+.pcbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--accent-soft); border-radius:12px; padding:8px 14px; margin:0 0 8px; font-size:15px; }
+.pcbar p { margin:0; }
+.pcbar .oct { display:flex; align-items:center; gap:8px; white-space:nowrap; color:var(--quiet); font-size:14px; }
+.pcbar .oct button { padding:3px 10px; }
+.key .k { font:700 11px ui-monospace, monospace; color:#7A8090; border:1px solid #D5D9E2; border-radius:4px; padding:0 4px; margin-bottom:3px; background:#fff; min-width:16px; text-align:center; }
+.key.black .k { color:#fff; background:transparent; border-color:#5A5F6B; }
+.handlayer { position:absolute; left:0; width:100%; pointer-events:none; z-index:3; overflow:visible; }
+.handlayer .hand-shape { opacity:.94; }
+
+/* Tutorial */
+.tour-spot { position:fixed; z-index:60; border-radius:14px; pointer-events:none; box-shadow:0 0 0 200vmax rgba(17,19,24,.55); outline:3px solid var(--accent); outline-offset:2px; transition:all .25s ease; }
+.tour-spot.none { outline:none; box-shadow:none; border-radius:0; background:rgba(17,19,24,.55); }
+.tour-card { position:fixed; z-index:61; width:min(420px, calc(100vw - 24px)); background:#fff; border-radius:var(--radius); padding:20px 22px 16px; box-shadow:0 20px 60px rgba(17,19,24,.35); transition:top .25s ease, left .25s ease; }
+.tour-card h3 { font-size:21px; letter-spacing:-0.3px; margin:2px 0 8px; }
+.tour-card p { margin:0 0 10px; line-height:1.45; }
+.tour-card .tour-step { font-size:13px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.5px; }
+.tour-card .tour-try { background:var(--accent-soft); border-radius:10px; padding:8px 12px; font-weight:600; }
+.tour-card .tour-try.good { background:#E3F5EA; color:var(--green); }
+.tour-card .row { margin-top:12px; }
+.tour-dots { display:flex; gap:5px; }
+.tour-dots i { width:7px; height:7px; border-radius:50%; background:var(--line); }
+.tour-dots i.on { background:var(--blue); }
