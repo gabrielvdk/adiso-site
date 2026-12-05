@@ -1,6 +1,6 @@
 // The 25 built-in songs, all public domain, from easy to harder. Notation: see notation.js.
 // Fingers are filled in automatically (fingering.js) unless a note gives one.
-import { buildSong } from './notation.js';
+import { buildSong } from './notation.js?v=mxadm6fy';
 
 export const LEVELS = [
   { n: 1, title: 'Eerste stappen', text: 'Rechterhand, vijf vingers op vijf toetsen: C D E F G.' },

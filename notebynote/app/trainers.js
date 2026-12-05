@@ -1,9 +1,9 @@
 // The two trainers: reading single notes, and knowing your finger numbers.
-import { pitchOf, spell, spelledName, dutchName } from './music.js';
-import { whitePitch } from './fingering.js';
-import { drawSingleNote, el } from './staff.js';
-import { chime } from './audio.js';
-import { drawHandCard } from './hand.js';
+import { pitchOf, spell, spelledName, dutchName } from './music.js?v=mxadm6fy';
+import { whitePitch } from './fingering.js?v=mxadm6fy';
+import { drawSingleNote, el } from './staff.js?v=mxadm6fy';
+import { chime } from './audio.js?v=mxadm6fy';
+import { drawHandCard } from './hand.js?v=mxadm6fy';
 
 const ROUND = 20;
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);

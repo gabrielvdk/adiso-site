@@ -1,18 +1,18 @@
 // Note by Note (web version of Mijn Eerste Piano): songs, practice modes, MusicXML import and the trainers.
-import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js';
-import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js';
-import { StaffView } from './staff.js';
-import { builtinSongs, LEVELS } from './songs.js';
-import { startPosition as handStartPosition, positionAt } from './fingering.js';
-import { musicXmlText, partsOf, importMusicXml } from './musicxml.js';
-import * as store from './store.js';
-import { tone, click, audioTimeOf, ownSound } from './audio.js';
-import { Microphone, keyOffset } from './pitch.js';
-import { readingTrainer, fingerTrainer } from './trainers.js';
-import { drawHand, tipFor } from './hand.js';
-import { createTour } from './tour.js';
-import { lessonCourse } from './lessons.js';
-import { createConnectGuide } from './connect.js';
+import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadm6fy';
+import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadm6fy';
+import { StaffView } from './staff.js?v=mxadm6fy';
+import { builtinSongs, LEVELS } from './songs.js?v=mxadm6fy';
+import { startPosition as handStartPosition, positionAt } from './fingering.js?v=mxadm6fy';
+import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadm6fy';
+import * as store from './store.js?v=mxadm6fy';
+import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadm6fy';
+import { Microphone, keyOffset } from './pitch.js?v=mxadm6fy';
+import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadm6fy';
+import { drawHand, tipFor } from './hand.js?v=mxadm6fy';
+import { createTour } from './tour.js?v=mxadm6fy';
+import { lessonCourse } from './lessons.js?v=mxadm6fy';
+import { createConnectGuide } from './connect.js?v=mxadm6fy';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();
@@ -86,9 +86,17 @@ const computer = {
 // Phones and tablets (touch as the main input) have no computer keyboard to play on.
 const touchDevice = matchMedia('(hover: none) and (pointer: coarse)').matches;
 document.documentElement.classList.toggle('touch', touchDevice);
-// "Toch zo verder" on the rotate hint holds until the browser tab is closed.
-if (sessionStorage.getItem('rotateOk')) document.documentElement.classList.add('rotate-ok');
-document.getElementById('rotateDismiss').onclick = () => { sessionStorage.setItem('rotateOk', '1'); document.documentElement.classList.add('rotate-ok'); };
+// "Draai je scherm" on a phone or tablet held upright. Uses the screen's own orientation (not the window's
+// shape), so a tablet lying down never sees it. "Toch zo verder" holds until the browser tab is closed.
+function updateRotateHint() {
+  const type = screen.orientation?.type ?? (matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape');
+  const upright = type.startsWith('portrait');
+  document.getElementById('rotateHint').hidden = !(touchDevice && upright && !sessionStorage.getItem('rotateOk'));
+}
+document.getElementById('rotateDismiss').addEventListener('click', () => { sessionStorage.setItem('rotateOk', '1'); updateRotateHint(); });
+screen.orientation?.addEventListener('change', updateRotateHint);
+window.addEventListener('resize', updateRotateHint);
+updateRotateHint();
 function inputMode() {
   const s = settings.input;
   if (s && s !== 'auto' && !(s === 'keys' && touchDevice)) return s;
