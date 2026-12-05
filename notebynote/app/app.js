@@ -531,6 +531,7 @@ function setup() {
   P.staff.showCursor(false);
   P.wait = null; P.tempo = null;
   $('result').hidden = true;
+  resetStartButtons();
   $('startBtn').hidden = false;
   $('stopBtn').hidden = true;
   $('progress').textContent = '';
@@ -568,6 +569,7 @@ function stopRun() {
 
 function startRun() {
   stopRun();
+  resetStartButtons();
   $('result').hidden = true;
   P.running = true;
   if (P.mode !== 'wait' && P.mode !== 'position') { $('startBtn').hidden = true; $('stopBtn').hidden = false; }
@@ -830,6 +832,7 @@ function startListen() {
       store.markStep(P.song.id, 'listen');
       renderPlan();
       message('Zo klinkt het! Kun jij het nu ook?', 'good');
+      offerNext(true);
       return;
     }
     P.raf = requestAnimationFrame(tick);
@@ -883,6 +886,7 @@ function showPositionTarget() {
 function startHandPlay() {
   stopRun();
   $('result').hidden = true;
+  resetStartButtons();
   P.running = true;
   P.position = null;
   startWait();
@@ -918,6 +922,35 @@ function onPositionNote(pitch) {
   message(other ? `Dat was vinger ${other.finger}. Probeer vinger ${t.finger}.` : `Dat was een ${dutchName(pitch)}. Vinger ${t.finger} hoort op de ${dutchName(t.pitch, P.song.key < 0)}.`, 'wrong');
 }
 
+// ---------- Finished: again or next, without leaving the focus view ----------
+/** passed: the step went well enough to move on (then "Volgende" is the main button). */
+function offerNext(passed) {
+  const plan = planFor(P.song);
+  const i = plan.findIndex((s) => s.id === P.planStep);
+  const onPlan = i >= 0 && plan[i].mode === P.mode && plan[i].hands === P.hands;
+  const done = store.songProgress(P.song.id).plan;
+  // After a plan step: the step after it. In free practice: the first step not done yet.
+  const next = onPlan ? plan[i + 1] : plan.find((s) => !done[s.id]);
+  const start = $('startBtn'), nb = $('nextBtn');
+  start.textContent = 'Nog een keer';
+  start.hidden = false;
+  nb.hidden = false;
+  if (next) {
+    nb.textContent = `Volgende: ${next.label.toLowerCase()} →`;
+    nb.onclick = () => { location.hash = songStepUrl(P.song, next); };
+  } else {
+    nb.textContent = 'Klaar! Naar het oefenplan';
+    nb.onclick = () => { location.hash = $('focusBack').getAttribute('href'); };
+  }
+  start.classList.toggle('ghost', passed);
+  nb.classList.toggle('ghost', !passed);
+}
+function resetStartButtons() {
+  $('startBtn').textContent = 'Start';
+  $('startBtn').classList.remove('ghost');
+  $('nextBtn').hidden = true;
+}
+
 // ---------- Results, controls ----------
 function showResult(title, stars, lines, hard) {
   const r = $('result');
@@ -927,10 +960,6 @@ function showResult(title, stars, lines, hard) {
   r.querySelector('.stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   for (const l of lines) { const p = document.createElement('p'); p.textContent = l; r.querySelector('.lines').appendChild(p); }
   const row = r.querySelector('.row');
-  const again = document.createElement('button');
-  again.textContent = 'Nog een keer';
-  again.onclick = () => startRun();
-  row.appendChild(again);
   for (const h of hard) {
     const b = document.createElement('button');
     b.className = 'ghost';
@@ -939,15 +968,8 @@ function showResult(title, stars, lines, hard) {
     b.onclick = () => { P.from = a; P.to = z; P.mode = 'wait'; setup(); };
     row.appendChild(b);
   }
-  const plan = planFor(P.song);
-  const next = plan.find((s) => !store.songProgress(P.song.id).plan[s.id]);
-  if (next && next.id !== P.planStep) {
-    const b = document.createElement('button');
-    b.className = 'ghost';
-    b.textContent = `Volgende stap: ${next.label}`;
-    b.onclick = () => applyPlanStep(next, true);
-    row.appendChild(b);
-  }
+  row.hidden = !hard.length;
+  offerNext(stars >= 2);
 }
 
 function onSongNote(pitch, timeMs) {

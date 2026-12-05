@@ -395,3 +395,9 @@ body.focus .keyswrap { margin:auto 0 0; align-self:stretch; }
   body.focus .practice .message { font-size:15px; }
   body.focus .staffbox { margin-top:4px; margin-bottom:0; }
 }
+
+/* Finished in the focus view: the result stays compact */
+body.focus .result { margin-top:8px; padding:10px 16px; display:flex; align-items:center; gap:6px 18px; flex-wrap:wrap; }
+body.focus .result h3 { font-size:20px; }
+body.focus .result .lines p { margin:2px 0; }
+body.focus .result .row { margin-top:0; }
