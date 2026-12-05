@@ -41,7 +41,8 @@ function report(pitch, at, seconds) {
 /** Plays a note. `at` is audio-clock seconds (default now), `dur` seconds. */
 export function tone(pitch, dur = 0.5, at = null, velocity = 0.8) {
   const a = audio();
-  const t = at ?? a.currentTime;
+  // A note scheduled a moment too late (a busy tab) plays right away instead of failing.
+  const t = Math.max(a.currentTime, Number.isFinite(at) ? at : a.currentTime);
   const out = a.createGain();
   const peak = 0.35 * velocity;
   const release = Math.min(1.5, dur + 0.6);
@@ -70,7 +71,8 @@ export function tone(pitch, dur = 0.5, at = null, velocity = 0.8) {
 /** A metronome tick; the first beat of a bar is higher. */
 export function click(at = null, accent = false) {
   const a = audio();
-  const t = at ?? a.currentTime;
+  // A note scheduled a moment too late (a busy tab) plays right away instead of failing.
+  const t = Math.max(a.currentTime, Number.isFinite(at) ? at : a.currentTime);
   const o = a.createOscillator();
   const g = a.createGain();
   o.type = 'square';

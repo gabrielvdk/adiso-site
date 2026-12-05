@@ -86,6 +86,9 @@ const computer = {
 // Phones and tablets (touch as the main input) have no computer keyboard to play on.
 const touchDevice = matchMedia('(hover: none) and (pointer: coarse)').matches;
 document.documentElement.classList.toggle('touch', touchDevice);
+// "Toch zo verder" on the rotate hint holds until the browser tab is closed.
+if (sessionStorage.getItem('rotateOk')) document.documentElement.classList.add('rotate-ok');
+document.getElementById('rotateDismiss').onclick = () => { sessionStorage.setItem('rotateOk', '1'); document.documentElement.classList.add('rotate-ok'); };
 function inputMode() {
   const s = settings.input;
   if (s && s !== 'auto' && !(s === 'keys' && touchDevice)) return s;
@@ -519,7 +522,7 @@ function setup() {
   stopRun();
   syncControls();
   // As big as fits between the bar above and the keys below.
-  P.staff.maxHeight = Math.max(150, window.innerHeight - $('keysWrap').offsetHeight - 210);
+  P.staff.maxHeight = Math.max(100, window.innerHeight - $('keysWrap').offsetHeight - (innerHeight < 500 ? 150 : 210));
   P.staff.setSong(P.song, { hands: P.hands, names: $('names').checked, fingers: $('fingers').checked });
   const [a, b] = section();
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
@@ -1134,11 +1137,9 @@ function initSettings() {
   $('setLights').value = settings.lights;
   $('setDelay').value = String(settings.hintDelay);
   $('setSound').value = settings.sound === 'tablet' ? 'tablet' : 'auto';
-  $('setMetronome').checked = settings.metronome;
   $('setLights').onchange = () => { settings.lights = $('setLights').value; store.saveSettings(); };
   $('setDelay').onchange = () => { settings.hintDelay = Number($('setDelay').value); store.saveSettings(); };
   $('setSound').onchange = () => { settings.sound = $('setSound').value; store.saveSettings(); };
-  $('setMetronome').onchange = () => { settings.metronome = $('setMetronome').checked; store.saveSettings(); };
   $('testLights').onclick = () => midi.testLights();
   $('testSound').onclick = () => playNote(60);
 }

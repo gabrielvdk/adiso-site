@@ -74,7 +74,8 @@ export class StaffView {
     const geo = this.geo;
     // maxHeight (optional): grow the music up to 1.8× when the screen has room for it.
     // ... but keep at least ~700px worth of music across, so you can read ahead.
-    const zoom = this.maxHeight ? Math.max(1, Math.min(1.8, this.maxHeight / geo.height, (svg.clientWidth || 1000) / 700)) : 1;
+    // On low screens (a phone on its side) it may also shrink, down to 0.65x.
+    const zoom = this.maxHeight ? Math.max(0.65, Math.min(1.8, this.maxHeight / geo.height, Math.max(1, (svg.clientWidth || 1000) / 700))) : 1;
     this.width = (svg.clientWidth || 1000) / zoom;
     svg.setAttribute('viewBox', `0 0 ${this.width} ${geo.height}`);
     svg.style.height = `${geo.height * zoom}px`;

@@ -228,7 +228,6 @@
             <option value="tablet">Via de tablet</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="setMetronome"> Metronoom bij "Op tempo"</label>
       </div>
     </div>
     <div class="card" id="tuneCard" hidden>
@@ -271,6 +270,19 @@
     <ul id="log" class="log"></ul>
   </details>
 </main>
+
+<!-- Phones and tablets held upright: ask to turn the screen (the music and the piano need the width). -->
+<div id="rotateHint" class="rotate-hint" role="dialog" aria-label="Draai je scherm">
+  <div class="rotate-card">
+    <svg class="rotate-icon" viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
+      <rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
+      <line x1="29" y1="45" x2="35" y2="45" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h3>Draai je scherm</h3>
+    <p>Note by Note werkt het fijnst liggend: dan passen de noten en de piano naast elkaar op je scherm.</p>
+    <button id="rotateDismiss" class="ghost">Toch zo verder</button>
+  </div>
+</div>
 
 <dialog id="partDialog">
   <form method="dialog">

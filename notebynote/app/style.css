@@ -350,7 +350,7 @@ details.more summary span { font-weight:500; }
 body.focus header.top { display:none; }
 body.focus main { padding-top:12px; padding-bottom:0; }
 body.focus .practice { margin-bottom:8px; padding-top:12px; padding-bottom:12px; }
-body.focus .keyswrap { position:sticky; bottom:0; z-index:5; background:var(--bg); padding-top:6px; }
+body.focus .keyswrap { padding-top:6px; }
 .focusbar { display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; }
 .focusbar .controls { margin-left:auto; }
 .focus-back { display:inline-flex; align-items:center; padding:6px 14px; border:1.5px solid var(--blue); border-radius:999px; color:var(--blue); font-weight:700; font-size:15px; text-decoration:none; white-space:nowrap; }
@@ -371,3 +371,27 @@ body.focus .keys { height:clamp(150px, 22vh, 230px); }
 body.focus main { display:flex; flex-direction:column; min-height:100vh; box-sizing:border-box; }
 body.focus .keyswrap { margin:auto 0 0; align-self:stretch; }
 #progress { white-space:nowrap; }
+
+/* Turn the screen: phones and tablets held upright */
+.rotate-hint { display:none; }
+@media (orientation: portrait) {
+  html.touch:not(.rotate-ok) .rotate-hint { display:flex; position:fixed; inset:0; z-index:100; align-items:center; justify-content:center; padding:24px; background:rgba(17,19,24,.72); }
+}
+.rotate-card { background:#fff; border-radius:var(--radius); padding:26px 24px 20px; max-width:340px; text-align:center; box-shadow:0 20px 60px rgba(17,19,24,.35); }
+.rotate-card h3 { font-size:22px; margin:8px 0 6px; }
+.rotate-card p { margin:0 0 16px; line-height:1.45; color:var(--quiet); }
+.rotate-icon { color:var(--blue); animation:turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform:rotate(0); } 50%, 75% { transform:rotate(-90deg); } 100% { transform:rotate(0); } }
+/* Low screens (a phone on its side): everything a bit tighter */
+@media (max-height: 520px) {
+  body.focus main { padding:6px 10px 0; }
+  body.focus .practice { padding:6px 12px 8px; margin-bottom:4px; }
+  body.focus .keys { height:105px; }
+  body.focus .focus-title span { display:none; }
+  body.focus .focus-title b { font-size:15px; }
+  body.focus .focus-back, body.focus details.more summary, body.focus button.toggle, body.focus .controls .seg button { padding:4px 10px; font-size:14px; }
+  body.focus .pcbar p { display:none; }
+  body.focus .pcbar { padding:4px 10px; margin-bottom:4px; }
+  body.focus .practice .message { font-size:15px; }
+  body.focus .staffbox { margin-top:4px; margin-bottom:0; }
+}
