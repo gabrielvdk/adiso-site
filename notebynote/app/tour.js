@@ -43,12 +43,12 @@ const STEPS = (ctx) => [
   },
   {
     route: '#/liedje/mary',
-    target: '#modeSeg',
-    title: 'Zelf kiezen hoe je oefent',
-    text: '<b>Luisteren</b>: hoor hoe het klinkt. <b>Handpositie</b>: zie waar je vingers horen, met een hand op de toetsen. <b>Stap voor stap</b>: de app wacht op jou. <b>Op tempo</b>: spelen met de metronoom (die zet je uit met de knop ernaast). Maten, nootnamen en vingers vind je onder <b>Opties</b>.',
+    target: '#beginBtn',
+    title: 'Beginnen',
+    text: 'Met deze knop begin je aan de volgende stap. Dan zie je alleen nog de noten en de toetsen. Met <b>← Oefenplan</b> (of Esc) ga je terug.',
   },
   {
-    route: '#/liedje/mary',
+    route: '#/liedje/mary/oefen',
     target: '.staffbox',
     title: 'Noten lezen tijdens het spelen',
     text: () => `De <b>blauwe</b> noot is de noot die je nu speelt. Het cijfertje is de vinger: <b>1 is je duim</b>, 5 je pink. Weet je het na 2 seconden nog niet? Dan licht de goede toets op${ctx.mode() === 'midi' ? ', op het scherm en op je keyboard' : ' op het scherm'}.`,

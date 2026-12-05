@@ -259,8 +259,8 @@ function route() {
   hideHandLayer();
   lightsOff();
   const hash = location.hash.replace(/^#\/?/, '');
-  const [name, arg] = hash.split('/');
-  if (name === 'liedje' && arg) openSong(decodeURIComponent(arg));
+  const [name, arg, sub, stepId] = hash.split('/');
+  if (name === 'liedje' && arg) openSong(decodeURIComponent(arg), sub === 'oefen' ? (stepId || 'next') : null);
   else if (name === 'lezen') { show('lezen'); leaveView = lessons.enter(); }
   else if (name === 'les' && arg) { show('lezen'); leaveView = lessons.open(decodeURIComponent(arg)); }
   else if (name === 'vingers') { show('vingers'); leaveView = fingers.enter(); }
@@ -401,7 +401,22 @@ const P = {
   lastWrong: null, mistakeOnStep: null, hintTimer: 0, stepStartedAt: 0,
 };
 
-function openSong(id) {
+/** Practising fills the screen: no header, no plan, just the music and the keys. */
+function setFocus(on) {
+  document.body.classList.toggle('focus', on);
+  $('songCard').hidden = on;
+  $('practiceCard').hidden = !on;
+  if (on && P.song) {
+    $('focusSong').textContent = P.song.title;
+    $('focusBack').href = `#/liedje/${encodeURIComponent(P.song.id)}`;
+  }
+}
+const songStepUrl = (song, step) => `#/liedje/${encodeURIComponent(song.id)}/oefen/${step.id}`;
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('focus') && !document.querySelector('.tour-card')) location.hash = $('focusBack').getAttribute('href');
+});
+
+function openSong(id, focusStep = null) {
   const song = findSong(id);
   if (!song) { location.hash = '#/'; return; }
   show('song');
@@ -420,12 +435,24 @@ function openSong(id) {
   $('names').checked = settings.names;
   $('fingers').checked = settings.fingers;
   P.from = 0; P.to = bars - 1;
-  // Start on the first step of the plan that isn't done yet.
+  // The overview shows the plan; "Begin" (or a step) opens the focus view on that step.
   const plan = planFor(song);
-  const next = plan.find((s) => !store.songProgress(song.id).plan[s.id]) ?? plan.find((s) => s.id === 'solo');
-  applyPlanStep(next, false);
+  const prog = store.songProgress(song.id);
+  const next = plan.find((s) => !prog.plan[s.id]) ?? plan.find((s) => s.id === 'solo');
   noteHandler = onSongNote;
-  leaveView = () => stopRun();
+  leaveView = () => { stopRun(); setFocus(false); };
+  if (focusStep) {
+    const chosen = plan.find((s) => s.id === focusStep);
+    setFocus(true);
+    applyPlanStep(chosen ?? next, !!chosen && chosen.mode !== 'position');
+    return;
+  }
+  setFocus(false);
+  P.planStep = null;
+  renderPlan();
+  const started = plan.some((s) => prog.plan[s.id]);
+  $('beginBtn').textContent = `${started ? 'Verder' : 'Begin'}: stap ${plan.indexOf(next) + 1}, ${next.label.toLowerCase()}`;
+  $('beginBtn').onclick = () => { location.hash = songStepUrl(song, next); };
 }
 
 function renderPlan() {
@@ -441,7 +468,7 @@ function renderPlan() {
     const stars = prog.stars[s.id] ? ` ${'★'.repeat(prog.stars[s.id])}` : '';
     b.innerHTML = `<span class="ck">${prog.plan[s.id] ? '✓' : i + 1}</span>`;
     b.append(s.label + stars);
-    b.onclick = () => applyPlanStep(s, true);
+    b.onclick = () => { location.hash = songStepUrl(P.song, s); };
     li.appendChild(b);
     ol.appendChild(li);
   });
@@ -467,6 +494,12 @@ function syncControls() {
   for (const b of $('handSeg').children) b.classList.toggle('on', b.dataset.hands === P.hands);
   $('barFrom').value = String(P.from);
   $('barTo').value = String(P.to);
+  const plan = planFor(P.song);
+  const si = plan.findIndex((s) => s.id === P.planStep);
+  const st = plan[si];
+  const onPlan = st && st.mode === P.mode && st.hands === P.hands;
+  const modeName = { listen: 'Luisteren', position: 'Handpositie', wait: 'Stap voor stap', tempo: 'Op tempo' }[P.mode];
+  $('focusStep').textContent = onPlan ? `Stap ${si + 1} van ${plan.length}: ${st.label}` : `Vrij oefenen: ${modeName}`;
   const timed = P.mode === 'tempo' || P.mode === 'listen';
   $('speedSeg').hidden = !timed;
   for (const b of $('speedSeg').children) b.classList.toggle('on', Number(b.dataset.speed) === P.speed);
@@ -485,6 +518,8 @@ function syncControls() {
 function setup() {
   stopRun();
   syncControls();
+  // As big as fits between the bar above and the keys below.
+  P.staff.maxHeight = Math.max(150, window.innerHeight - $('keysWrap').offsetHeight - 210);
   P.staff.setSong(P.song, { hands: P.hands, names: $('names').checked, fingers: $('fingers').checked });
   const [a, b] = section();
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;

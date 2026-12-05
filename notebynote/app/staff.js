@@ -72,9 +72,12 @@ export class StaffView {
     const present = [...new Set(song.notes.map((n) => n.hand ?? 'R'))].sort().reverse().join('');
     this.geo = staffGeometry(present || 'R');
     const geo = this.geo;
-    this.width = svg.clientWidth || 1000;
+    // maxHeight (optional): grow the music up to 1.8× when the screen has room for it.
+    // ... but keep at least ~700px worth of music across, so you can read ahead.
+    const zoom = this.maxHeight ? Math.max(1, Math.min(1.8, this.maxHeight / geo.height, (svg.clientWidth || 1000) / 700)) : 1;
+    this.width = (svg.clientWidth || 1000) / zoom;
     svg.setAttribute('viewBox', `0 0 ${this.width} ${geo.height}`);
-    svg.style.height = `${geo.height}px`;
+    svg.style.height = `${geo.height * zoom}px`;
 
     // Horizontal spacing: wide enough that the shortest note still has room.
     const beats = [...new Set(song.notes.map((n) => Math.round(n.beat * 1e4) / 1e4))].sort((a, b) => a - b);

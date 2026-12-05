@@ -57,7 +57,7 @@
 
   <!-- ============ Practice a song ============ -->
   <section id="view-song" class="view" hidden>
-    <div class="card">
+    <div id="songCard" class="card">
       <div class="row between wrap">
         <div>
           <a href="#/" class="back">← Alle liedjes</a>
@@ -70,17 +70,15 @@
       <div class="plan">
         <h3>Oefenplan</h3>
         <ol id="plan"></ol>
+        <div class="row"><button id="beginBtn" class="big"></button></div>
       </div>
     </div>
 
-    <div class="card practice">
+    <div id="practiceCard" class="card practice" hidden>
+      <div class="focusbar">
+        <a id="focusBack" class="focus-back" href="#/">← Oefenplan</a>
+        <div class="focus-title"><span id="focusSong"></span><b id="focusStep"></b></div>
       <div class="controls">
-        <div class="seg" id="modeSeg" role="group" aria-label="Manier van oefenen">
-          <button data-mode="listen">Luisteren</button>
-          <button data-mode="position">Handpositie</button>
-          <button data-mode="wait">Stap voor stap</button>
-          <button data-mode="tempo">Op tempo</button>
-        </div>
         <div class="seg" id="handSeg" role="group" aria-label="Welke hand">
           <button data-hands="R">Rechts</button>
           <button data-hands="L">Links</button>
@@ -102,12 +100,21 @@
         <details class="more" id="moreOpts">
           <summary>Opties <span id="moreInfo"></span></summary>
           <div class="more-panel">
+            <div class="more-row"><span>Oefenvorm</span>
+              <div class="seg" id="modeSeg" role="group" aria-label="Manier van oefenen">
+                <button data-mode="listen">Luisteren</button>
+                <button data-mode="position">Handpositie</button>
+                <button data-mode="wait">Stap voor stap</button>
+                <button data-mode="tempo">Op tempo</button>
+              </div>
+            </div>
             <div class="more-row"><span>Stukje oefenen</span><span>Maat <select id="barFrom"></select> t/m <select id="barTo"></select></span></div>
             <button id="wholeSong" class="ghost small">Hele stuk</button>
             <label class="check"><input type="checkbox" id="names"> Nootnamen onder de noten</label>
             <label class="check"><input type="checkbox" id="fingers"> Vingernummers</label>
           </div>
         </details>
+      </div>
       </div>
       <div class="staffbox"><svg id="staff" role="img" aria-label="Bladmuziek"></svg></div>
       <div class="row between">
