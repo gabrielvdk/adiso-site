@@ -211,14 +211,26 @@
         <label class="check"><input type="checkbox" id="setMetronome"> Metronoom bij "Op tempo"</label>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="tuneCard" hidden>
+      <h2>Microfoon: piano stemmen</h2>
+      <p class="quiet">Elke piano klinkt een beetje anders, en een oude piano is vaak wat lager gestemd. Speel de toetsen die oplichten, één voor één: de app onthoudt hoe elke toets van jouw piano klinkt en hoort je daarna beter. Het duurt ongeveer een minuut. Zet het apparaat stil neer, dicht bij de piano.</p>
+      <p id="tuneMsg" class="message"></p>
+      <p id="tuneWhere" class="tunewhere"></p>
+      <p id="tuneProgress" class="quiet"></p>
+      <div class="row">
+        <button id="tuneStart">Start stemmen</button>
+        <button id="tuneSkip" class="ghost" hidden>Sla deze toets over</button>
+        <button id="tuneStop" class="ghost" hidden>Stop</button>
+        <button id="tuneClear" class="ghost" hidden>Wissen</button>
+      </div>
+    </div>
+    <div class="card" id="keyboardCard">
       <h2>Keyboard</h2>
       <p class="quiet">Zet op het keyboard <b>MIDI In Navigate</b> op <b>Right hand off</b>: dan lichten de toetsen op zonder geluid. Casio gebruikt kanaal 4 voor de rechterhand en kanaal 3 voor de linkerhand.</p>
       <div class="row">
         <button id="testLights" class="ghost">Test lampjes</button>
         <button id="testSound" class="ghost">Testnoot (C4)</button>
       </div>
-      <ul id="log" class="log"></ul>
     </div>
   </section>
 
@@ -234,6 +246,10 @@
     <div id="keys" class="keys" aria-label="Toetsen op het scherm"></div>
     <svg id="handLayer" class="handlayer" hidden aria-hidden="true"></svg>
   </div>
+  <details id="logBox" class="logbox" hidden>
+    <summary>Wat de app hoort</summary>
+    <ul id="log" class="log"></ul>
+  </details>
 </main>
 
 <dialog id="partDialog">

@@ -7,7 +7,7 @@ import { startPosition as handStartPosition } from './fingering.js';
 import { musicXmlText, partsOf, importMusicXml } from './musicxml.js';
 import * as store from './store.js';
 import { tone, click, audioTimeOf, ownSound } from './audio.js';
-import { Microphone } from './pitch.js';
+import { Microphone, keyOffset } from './pitch.js';
 import { readingTrainer, fingerTrainer } from './trainers.js';
 import { drawHand, tipFor } from './hand.js';
 import { createTour } from './tour.js';
@@ -110,6 +110,9 @@ function renderInput() {
   for (const b of $('inputSeg').children) b.classList.toggle('on', b.dataset.input === mode);
   const st = $('status');
   st.hidden = mode !== 'midi' && mode !== 'mic';
+  $('tuneCard').hidden = mode !== 'mic';
+  $('keyboardCard').hidden = mode === 'mic'; // key lights and MIDI sound: only with a cable
+  if (mode !== 'mic') stopTuning();
   if (mode === 'mic') {
     st.textContent = micError || (mic.running ? 'Luistert…' : mic.started ? 'Tik om te luisteren' : 'Klik om te luisteren');
     st.title = micError ? 'Klik om het opnieuw te proberen' : mic.running ? 'De app luistert naar je piano: speel één noot tegelijk' : 'Klik om de microfoon aan te zetten';
@@ -252,6 +255,7 @@ function route() {
   leaveView?.();
   leaveView = null;
   noteHandler = null;
+  $('logBox').hidden = true;
   hideHandLayer();
   lightsOff();
   const hash = location.hash.replace(/^#\/?/, '');
@@ -260,7 +264,7 @@ function route() {
   else if (name === 'lezen') { show('lezen'); leaveView = lessons.enter(); }
   else if (name === 'les' && arg) { show('lezen'); leaveView = lessons.open(decodeURIComponent(arg)); }
   else if (name === 'vingers') { show('vingers'); leaveView = fingers.enter(); }
-  else if (name === 'instellingen') { show('instellingen'); keyboard.build(48, 84); noteHandler = (p) => log(`Toets ${dutchNameWithOctave(p)}`); }
+  else if (name === 'instellingen') { show('instellingen'); keyboard.build(48, 84); noteHandler = (p) => log(`Toets ${dutchNameWithOctave(p)}`); leaveView = stopTuning; renderTuning(); $('logBox').hidden = false; }
   else { show('home'); renderHome(); keyboard.build(48, 84); }
   window.scrollTo(0, 0);
 }
@@ -896,6 +900,147 @@ const reading = readingTrainer(ctx);
 const fingers = fingerTrainer(ctx);
 const lessons = lessonCourse(ctx, reading);
 
+// ---------- Tuning the piano for the microphone ----------
+// The app lights one key at a time; you play it and let it ring. It measures how far each key sounds
+// from standard pitch and stores that, so the microphone knows this piano. Keys in between use the nearest one.
+const TUNE_KEYS = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 48, 55, 79, 84];
+let tuneRun = null;
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
+const cents = (semitones) => `${semitones > 0.005 ? '+' : semitones < -0.005 ? '−' : ''}${Math.abs(Math.round(semitones * 100))}`;
+
+async function startTuning() {
+  if (!mic.running) await startMic();
+  if (!mic.running) { $('tuneMsg').textContent = 'Zet eerst de microfoon aan: klik bovenaan op de knop naast Microfoon.'; return; }
+  tuneRun = { i: 0, result: {}, heard: [], wrong: [], shownAt: 0, pause: false };
+  document.body.classList.add('tuning'); // keeps the keyboard in view, right under the instructions
+  showTuneKey();
+  $('tuneCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderTuning();
+}
+/** Where to find a key on a real piano, for someone who has never played: black-key groups and the middle. */
+function whereIs(p) {
+  const spot = [
+    'de witte toets links van een groepje van twee zwarte toetsen',
+    'de linker zwarte toets van een groepje van twee',
+    'de witte toets tussen de twee zwarte toetsen van een groepje van twee',
+    'de rechter zwarte toets van een groepje van twee',
+    'de witte toets rechts van een groepje van twee zwarte toetsen',
+    'de witte toets links van een groepje van drie zwarte toetsen',
+    'de linker zwarte toets van een groepje van drie',
+    'de witte toets tussen de eerste en de tweede zwarte toets van een groepje van drie',
+    'de middelste zwarte toets van een groepje van drie',
+    'de witte toets tussen de tweede en de derde zwarte toets van een groepje van drie',
+    'de rechter zwarte toets van een groepje van drie',
+    'de witte toets rechts van een groepje van drie zwarte toetsen',
+  ][p % 12];
+  const area = {
+    3: 'iets links van het midden van de piano',
+    4: 'in het midden van de piano (de C4 is de middelste C, meestal recht voor het merk)',
+    5: 'iets rechts van het midden van de piano',
+    6: 'rechts op de piano',
+  }[Math.floor(p / 12) - 1] ?? '';
+  return `Het is ${spot}, ${area}.`;
+}
+
+function showTuneKey() {
+  const k = TUNE_KEYS[tuneRun.i];
+  if (k == null) { finishTuning(); return; }
+  Object.assign(tuneRun, { heard: [], wrong: [], shownAt: performance.now(), pause: false });
+  setLights(new Map([[k, 'R']]), new Map([[k, { cls: 'hint', label: dutchName(k) }]]));
+  const m = $('tuneMsg');
+  m.className = 'message';
+  m.textContent = `Speel de ${dutchNameWithOctave(k)}: de oranje toets op het toetsenbord hieronder. Laat hem even klinken.`;
+  $('tuneWhere').textContent = whereIs(k);
+  $('tuneProgress').textContent = `Toets ${tuneRun.i + 1} van ${TUNE_KEYS.length}`;
+}
+function nextTuneKey() {
+  tuneRun.pause = true;
+  setTimeout(() => { if (tuneRun) { tuneRun.i++; showTuneKey(); } }, 600);
+}
+mic.addEventListener('frame', (e) => {
+  const run = tuneRun;
+  if (!run || run.pause) return;
+  const { heard, clarity, sinceAttack } = e.detail;
+  if (heard == null || clarity < 0.85) return;
+  // Only a strike after the key lit up, from just after the hammer until the sound gets weak.
+  if (performance.now() - sinceAttack < run.shownAt || sinceAttack < 60 || sinceAttack > 1500) return;
+  const k = TUNE_KEYS[run.i];
+  const guess = median(Object.values(run.result));
+  if (Math.abs(heard - k - guess) <= 0.75) run.heard.push(heard);
+  else if (run.wrong.push(heard) === 10 && run.heard.length < 5) {
+    $('tuneMsg').className = 'message wrong';
+    $('tuneMsg').textContent = `Dat klinkt als een ${dutchNameWithOctave(Math.round(median(run.wrong) - guess))}. Speel de oranje toets: de ${dutchNameWithOctave(k)}. ${whereIs(k)}`;
+    run.wrong = [];
+  }
+  const off = keyOffset(run.heard, k, guess, 15);
+  if (off == null) return;
+  run.result[k] = off;
+  flash(k);
+  $('tuneMsg').className = 'message good';
+  $('tuneMsg').textContent = `${dutchNameWithOctave(k)}: ${Math.abs(off) < 0.1 ? 'mooi zuiver' : `${cents(off)} cent`}.`;
+  renderTuning();
+  nextTuneKey();
+});
+/** partial: stopped early, so keep the earlier measurements of the keys not played this time. */
+/** Keys that sound clearly different from the rest of the piano, e.g. " Let op: de Fis4 klinkt anders dan de rest." */
+function odd(result) {
+  const typical = median(Object.values(result));
+  const keys = Object.entries(result).filter(([, off]) => Math.abs(off - typical) >= 0.2).map(([p]) => dutchNameWithOctave(Number(p)));
+  if (!keys.length) return '';
+  return ` Let op: de ${keys.join(', de ')} ${keys.length > 1 ? 'klinken' : 'klinkt'} anders dan de rest; misschien moet de piano gestemd worden.`;
+}
+function finishTuning(partial = false) {
+  document.body.classList.remove('tuning');
+  $('tuneWhere').textContent = '';
+  const result = partial ? { ...settings.micTuning, ...tuneRun.result } : tuneRun.result;
+  tuneRun = null;
+  lightsOff();
+  if (Object.keys(result).length) {
+    settings.micTuning = result;
+    store.saveSettings();
+    mic.keyTuning = result;
+    const avg = median(Object.values(result));
+    $('tuneMsg').className = 'message good';
+    $('tuneMsg').textContent = `Klaar! ${Math.abs(avg) < 0.1 ? 'Je piano is mooi gestemd.' : `Je piano klinkt ongeveer ${Math.abs(Math.round(avg * 100))} cent te ${avg < 0 ? 'laag' : 'hoog'}.`} De app weet nu hoe hij klinkt.${odd(result)}`;
+  } else $('tuneMsg').textContent = '';
+  $('tuneProgress').textContent = '';
+  renderTuning();
+}
+function stopTuning() {
+  if (!tuneRun) return;
+  document.body.classList.remove('tuning');
+  $('tuneWhere').textContent = '';
+  tuneRun = null;
+  lightsOff();
+  $('tuneMsg').textContent = '';
+  $('tuneProgress').textContent = '';
+  renderTuning();
+}
+function renderTuning() {
+  const running = !!tuneRun;
+  const shown = settings.micTuning ?? {};
+  $('tuneStart').hidden = running;
+  $('tuneStart').textContent = Object.keys(settings.micTuning ?? {}).length ? 'Opnieuw stemmen' : 'Start stemmen';
+  $('tuneSkip').hidden = !running;
+  $('tuneStop').hidden = !running;
+  $('tuneClear').hidden = running || !Object.keys(settings.micTuning ?? {}).length;
+  if (!running && !$('tuneMsg').textContent && Object.keys(shown).length) {
+    $('tuneMsg').className = 'message good';
+    $('tuneMsg').textContent = 'Je piano is gestemd: de app weet hoe hij klinkt.';
+  }
+}
+$('tuneStart').onclick = () => startTuning();
+$('tuneSkip').onclick = () => { if (tuneRun && !tuneRun.pause) nextTuneKey(); };
+$('tuneStop').onclick = () => { if (tuneRun && Object.keys(tuneRun.result).length) finishTuning(true); else stopTuning(); };
+$('tuneClear').onclick = () => {
+  settings.micTuning = {};
+  store.saveSettings();
+  mic.keyTuning = {};
+  $('tuneMsg').textContent = '';
+  renderTuning();
+};
+mic.keyTuning = settings.micTuning ?? {};
+
 function initSettings() {
   $('setLights').value = settings.lights;
   $('setDelay').value = String(settings.hintDelay);
@@ -975,10 +1120,19 @@ async function startMic() {
   renderInput();
 }
 mic.addEventListener('change', renderInput);
+// The keys the app waits for right now: the microphone accepts those a bit more out of tune.
+mic.expect = () => {
+  if (tour.active) return tour.waiting != null ? [tour.waiting] : [];
+  if ($('view-song').hidden || !P.running) return [];
+  if (P.mode === 'wait' && P.wait && !P.wait.finished) return P.wait.remaining.map((n) => n.pitch);
+  if (P.mode === 'position') { const t = P.position?.[P.posIndex]; return t ? [t.pitch] : []; }
+  return [];
+};
+window.noteByNote = { mic }; // for looking into the microphone from the console: noteByNote.mic.trace
 mic.addEventListener('note', (e) => {
   const { pitch, time } = e.detail;
   if (inputMode() !== 'mic' || isOwnSound(pitch, performance.now())) return;
-  log(`${dutchNameWithOctave(pitch)} · microfoon`);
+  log(`${dutchNameWithOctave(pitch)} · microfoon · ${mic.tuningCents == null ? 'piano gestemd' : `stemming ${mic.tuningCents > 0 ? '+' : ''}${mic.tuningCents} cent`}`);
   flash(pitch);
   handleNote(pitch, time);
 });

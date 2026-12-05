@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS = {
   fingers: true,       // finger numbers above/below the notes
   metronome: true,
   sound: 'auto',       // 'auto' (keyboard when connected, else tablet), 'tablet', 'keyboard'
-  input: 'auto',       // how you play: 'auto', 'midi', 'mic' (later), 'keys' (computer keyboard), 'screen'
+  input: 'auto',       // how you play: 'auto', 'midi', 'mic' (microphone), 'keys' (computer keyboard), 'screen'
+  micTuning: {},       // the piano as heard by the microphone, per key: { pitch: semitones off } (Instellingen > Stemmen)
   handView: 'hand',    // hand position: 'hand' (a hand on the keys) or 'numbers' (finger numbers on the keys)
   tourSeen: false,     // the tutorial has been shown once
 };

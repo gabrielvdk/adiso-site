@@ -207,5 +207,5 @@ export function createTour(ctx) {
     return false;
   }
 
-  return { start, close, note, key, get active() { return i >= 0; } };
+  return { start, close, note, key, get active() { return i >= 0; }, get waiting() { return waiting; } };
 }

@@ -92,6 +92,11 @@ export class NoteTracker {
     this.quiet = 0;
     this.level = 0;
     this.heard = null; // fractional MIDI pitch of the last frame, for display
+    this.clarity = 0;
+    this.peak = 0;
+    this.tuning = 0; // how far this piano is from standard pitch, in semitones (learned)
+    this.expect = []; // pitches the app is waiting for: those are accepted a bit more out of tune
+    this.keyTuning = {}; // measured per key on the settings page: { pitch: semitones off }
   }
 
   /** frame: Float32Array at the microphone's sample rate (the newest samples last). Returns a MIDI pitch on a note start, else null. */
@@ -99,6 +104,7 @@ export class NoteTracker {
     const n = frame.length;
     const e = rms(frame, Math.max(0, n - this.shortLen), n);
     this.level = e;
+    this.peak = Math.max(this.peak, e); // loudest moment since the last reported note
     // Noise floor: follows quiet moments quickly, loud ones very slowly.
     this.floor = e < this.floor ? this.floor * 0.8 + e * 0.2 : Math.min(this.floor * 1.003, this.floor + e * 0.001);
     const gate = Math.max(this.minLevel, this.floor * 4);
@@ -132,26 +138,61 @@ export class NoteTracker {
     // A new key while the previous note still rings: two notes repeat together at a lower, common
     // period (C4 + G4 sounds like C3), or the louder old note wins. Look for the other note.
     if (r && this.current != null && sinceOnset <= 350) r = this.besideCurrent(r, frame);
+    this.clarity = r?.clarity ?? 0;
     if (!r || r.clarity < 0.75) { this.cand = null; this.candCount = 0; this.heard = null; return null; }
     const m = midiOf(r.freq);
     this.heard = m;
-    const p = Math.round(m);
-    if (Math.abs(m - p) > 0.4) { this.cand = null; this.candCount = 0; return null; }
+    this.clarity = r.clarity;
+    const p = this.snap(m);
+    if (p == null) { this.cand = null; this.candCount = 0; return null; }
     if (p === this.cand) this.candCount++;
     else { this.cand = p; this.candCount = 1; }
 
     // A new attack with a stable pitch: a note (also the same key again).
-    if (sinceOnset <= 350 && this.candCount >= 2) return this.emit(p);
+    if (sinceOnset <= 350 && this.candCount >= 2) {
+      // The same key again must come back to near its first loudness: two keys a semitone apart that
+      // ring together "beat" (the loudness pulses many times a second), and those pulses are not strikes.
+      if (p === this.current && e < 0.65 * this.peak) return null;
+      // Without a tuning from the settings page: learn how this piano is tuned as you play
+      // (old pianos are often a bit flat).
+      const dev = m - p;
+      if (!this.tuned && Math.abs(dev) < 0.5) this.tuning = Math.max(-0.5, Math.min(0.5, this.tuning * 0.8 + dev * 0.2));
+      return this.emit(p);
+    }
     return null;
+  }
+
+  get tuned() { return Object.keys(this.keyTuning).length > 0; }
+
+  /** How far key `k` sounds from standard pitch, in semitones: measured, else from the nearest measured key, else learned. */
+  offsetFor(k) {
+    if (!this.tuned) return this.tuning;
+    if (this.keyTuning[k] != null) return this.keyTuning[k];
+    let best = null;
+    for (const key of Object.keys(this.keyTuning)) if (best == null || Math.abs(key - k) < Math.abs(best - k)) best = Number(key);
+    return this.keyTuning[best];
+  }
+
+  /**
+   * The key for a fractional pitch, or null when it is too far between two keys.
+   * A key the app is waiting for (`expect`) is accepted a bit further out of tune; a neighbouring
+   * key a semitone away is still that other key.
+   */
+  snap(m) {
+    for (const x of this.expect) if (Math.abs(m - x - this.offsetFor(x)) <= 0.65) return x;
+    const near = Math.round(m - this.offsetFor(Math.round(m)));
+    let p = null;
+    for (const k of [near - 1, near, near + 1]) if (p == null || Math.abs(m - k - this.offsetFor(k)) < Math.abs(m - p - this.offsetFor(p))) p = k;
+    return Math.abs(m - p - this.offsetFor(p)) <= 0.45 ? p : null;
   }
 
   /** See process(): picks the new note out of a mix with the note that is still sounding. */
   besideCurrent(r, frame) {
-    const curFreq = 440 * 2 ** ((this.current - 69) / 12);
+    const curFreq = 440 * 2 ** ((this.current + this.offsetFor(this.current) - 69) / 12);
     const heard = midiOf(r.freq);
     const ratio = curFreq / r.freq;
     const subharmonic = ratio > 1.5 && Math.abs(ratio - Math.round(ratio)) < 0.04;
-    const same = Math.abs(heard - this.current) < 0.5;
+    const same = Math.abs(heard - this.offsetFor(this.current) - this.current) < 0.5;
     if (!subharmonic && !same) return r;
     const dec = this.factor > 1 ? downsample(frame, this.factor) : frame;
     const c = yinCurve(dec, this.rate, Math.max(this.minFreq, curFreq * 0.45));
@@ -179,9 +220,21 @@ export class NoteTracker {
 
   emit(p) {
     this.current = p;
+    this.peak = 0;
     this.onsetAt = -Infinity;
     return p;
   }
+}
+
+/**
+ * Tuning one key: how far it sounds from standard pitch (semitones), from the fractional pitches heard
+ * while it rang. Only pitches near the key count (`guess`: the piano's offset so far), so a neighbouring
+ * key played by mistake is not measured as this one. Returns null with fewer than `need` good pitches.
+ */
+export function keyOffset(heard, key, guess = 0, need = 12) {
+  const near = heard.filter((m) => Math.abs(m - key - guess) <= 0.75).sort((a, b) => a - b);
+  if (near.length < need) return null;
+  return near[Math.floor(near.length / 2)] - key;
 }
 
 /** Averages each group of `factor` samples (a simple low-pass and decimation). */
@@ -205,7 +258,13 @@ export class Microphone extends EventTarget {
     this.stream = null;
     this.ctx = null;
     this.timer = 0;
+    this.expect = []; // pitches the app is waiting for, or a function that returns them (see NoteTracker.snap)
+    this.keyTuning = {}; // see NoteTracker.keyTuning
+    this.trace = [];
   }
+
+  /** How far the piano is from standard pitch, in cents (learned while playing). */
+  get tuningCents() { return this.tracker?.tuned ? null : Math.round((this.tracker?.tuning ?? 0) * 100); }
 
   get supported() { return !!navigator.mediaDevices?.getUserMedia && window.isSecureContext; }
   get running() { return !!this.stream && this.ctx?.state === 'running'; }
@@ -234,7 +293,15 @@ export class Microphone extends EventTarget {
       if (this.ctx?.state !== 'running') return;
       this.analyser.getFloatTimeDomainData(this.buf);
       const now = performance.now();
+      this.tracker.expect = typeof this.expect === 'function' ? this.expect() : this.expect;
+      this.tracker.keyTuning = this.keyTuning;
       const pitch = this.tracker.process(this.buf, now);
+      // The last ~minute of what was heard, to look into a missed note (console: noteByNote.mic.trace).
+      const tr = this.tracker;
+      this.trace.push([Math.round(now), +tr.level.toFixed(4), tr.heard == null ? null : +tr.heard.toFixed(2), +tr.clarity.toFixed(2), tr.lastAttack === now ? 'A' : '', pitch]);
+      if (this.trace.length > 4500) this.trace.splice(0, 500);
+      // Every frame, for tuning the piano on the settings page.
+      this.dispatchEvent(new CustomEvent('frame', { detail: { heard: tr.heard, clarity: tr.clarity, level: tr.level, sinceAttack: now - tr.lastAttack } }));
       if (pitch != null) this.dispatchEvent(new CustomEvent('note', { detail: { pitch, time: now - this.latencyMs } }));
       if (now - lastLevel > 100) {
         lastLevel = now;
