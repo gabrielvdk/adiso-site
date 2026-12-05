@@ -86,3 +86,31 @@ export function recordFingerLevel(level, accuracy) {
   reading.fingers[level] = Math.max(reading.fingers[level] ?? 0, accuracy);
   save('reading', reading);
 }
+
+// ---------- Note-reading lessons ----------
+// { done: { [lessonNumber]: stars }, streak: { last: 'YYYY-MM-DD', days } }
+const lessons = load('lessons', { done: {}, streak: { last: '', days: 0 } });
+export const lessonProgress = () => lessons;
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Counts today as a practice day: practising on consecutive days makes a streak. */
+export function practisedToday() {
+  const today = dayKey(new Date());
+  const s = lessons.streak;
+  if (s.last === today) return s.days;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  s.days = s.last === dayKey(y) ? s.days + 1 : 1;
+  s.last = today;
+  save('lessons', lessons);
+  return s.days;
+}
+/** The streak as it stands today (0 when the last practice day was before yesterday). */
+export function currentStreak() {
+  const s = lessons.streak;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return s.last === dayKey(new Date()) || s.last === dayKey(y) ? s.days : 0;
+}
+export function recordLesson(n, stars) {
+  lessons.done[n] = Math.max(lessons.done[n] ?? 0, stars);
+  save('lessons', lessons);
+  return practisedToday();
+}

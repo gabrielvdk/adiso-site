@@ -14,7 +14,7 @@ const STEPS = (ctx) => [
     route: '#/',
     target: '.inputpick',
     title: 'Hoe speel je?',
-    text: () => `Kies hier waarop je speelt. <b>Keyboard</b>: een keyboard of digitale piano met een USB-kabel (in Chrome of Edge). Heeft het lampjes onder de toetsen, zoals de Casio LK? Dan wijst de app de toetsen daar aan. <b>Toetsenbord</b>: speel op je computer. <b>Scherm</b>: tik op de piano op het scherm, handig op een tablet. <b>Microfoon</b> komt binnenkort: dan luistert de app naar een piano zonder kabel.${ctx.connected() ? ` Je keyboard is verbonden: <b>${ctx.connected()}</b>.` : ''}`,
+    text: () => `Kies hier waarop je speelt. <b>Keyboard</b>: een keyboard of digitale piano met een USB-kabel (in Chrome of Edge). Heeft het lampjes onder de toetsen, zoals de Casio LK? Dan wijst de app de toetsen daar aan. <b>Toetsenbord</b>: speel op je computer. <b>Scherm</b>: tik op de piano op het scherm, handig op een tablet. <b>Microfoon</b>: een piano of keyboard zonder kabel; de app luistert mee. Hij hoort één noot tegelijk, dus speel akkoorden noot voor noot.${ctx.connected() ? ` Je keyboard is verbonden: <b>${ctx.connected()}</b>.` : ''}`,
   },
   {
     route: '#/',
@@ -24,9 +24,10 @@ const STEPS = (ctx) => [
       midi: 'Onderaan zie je de toetsen van je keyboard. Wat je speelt, licht hier op. Moet je een toets zoeken, dan licht die op, hier en op je keyboard.',
       keys: 'Op elke toets op het scherm staat de letter van je computertoetsenbord: de onderste rij letters (Z, X, C …) is het lage deel, de bovenste rij (Q, W, E …) het hoge deel. Met ◀ ▶ schuif je een octaaf op.',
       screen: 'Tik op de toetsen van de piano op het scherm. Moet je een toets zoeken, dan licht die hier op.',
+      mic: 'Onderaan zie je de toetsen van een piano. Wat de microfoon hoort, licht hier op. Moet je een toets zoeken, dan licht die hier op. Speel rustig, één noot tegelijk.',
     }[ctx.mode()] ?? ''),
     play: 60,
-    tryText: () => ({ midi: 'Speel de oranje toets op je keyboard: de C.', keys: 'Speel de oranje toets: de C. Druk op de letter <b>Q</b>.', screen: 'Tik op de oranje toets: de C.' }[ctx.mode()] ?? 'Speel de oranje toets: de C.'),
+    tryText: () => ({ midi: 'Speel de oranje toets op je keyboard: de C.', keys: 'Speel de oranje toets: de C. Druk op de letter <b>Q</b>.', screen: 'Tik op de oranje toets: de C.', mic: 'Speel de middelste C op je piano: de oranje toets op het scherm.' }[ctx.mode()] ?? 'Speel de oranje toets: de C.'),
   },
   {
     route: '#/',
@@ -54,9 +55,9 @@ const STEPS = (ctx) => [
   },
   {
     route: '#/lezen',
-    target: '#readLevels',
-    title: 'Noten lezen oefenen',
-    text: 'Je ziet één noot en speelt hem zo snel je kunt. Zo leer je bladmuziek lezen zonder na te denken. Begin bij niveau 1.',
+    target: '#nextLesson',
+    title: 'Noten leren lezen',
+    text: 'Nog nooit noten gelezen? Volg de 12 korte lessen: van de toetsen tot twee balken tegelijk, en elke les eindigt met een liedje. Daaronder kun je vrij oefenen.',
   },
   {
     route: '#/vingers',

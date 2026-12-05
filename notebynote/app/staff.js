@@ -288,3 +288,37 @@ export function drawSingleNote(svg, { step, alter = 0, clef = 'R', color = '', g
   if (ghost) put(ghost.step, ghost.alter, 220, 'n miss');
   if (label) text(svg, label, 170, geo.height - 14, 18, { class: 'name big' });
 }
+
+/**
+ * Draws a few loose notes on a staff, for explanations in the lessons.
+ * clef: 'R' (treble), 'L' (bass) or 'RL' (both). notes: [{ step, alter?, hand?, label?, cls? }]
+ */
+export function drawNoteRow(svg, { clef = 'R', notes = [], width = 440 }) {
+  svg.replaceChildren();
+  const geo = staffGeometry(clef);
+  svg.setAttribute('viewBox', `0 0 ${width} ${geo.height}`);
+  for (const h of ['R', 'L']) {
+    const g = geo[h];
+    if (!g) continue;
+    for (const s of g.lines) el('line', { class: 'staffline', x1: 10, x2: width - 10, y1: g.y(s), y2: g.y(s) }, svg);
+    if (h === 'R') text(svg, CLEF.R, 46, g.y(2) + 12, 80, { class: 'clef', 'font-family': MUSIC_FONT });
+    else text(svg, CLEF.L, 44, g.y(-4) + 18, 48, { class: 'clef', 'font-family': MUSIC_FONT });
+  }
+  if (geo.R && geo.L) el('line', { class: 'barline', x1: 10, x2: 10, y1: geo.R.y(10), y2: geo.L.y(-10) }, svg);
+  const x0 = 120, room = width - x0 - 36;
+  const gap = notes.length > 1 ? Math.min(64, room / (notes.length - 1)) : 0;
+  const start = notes.length > 1 ? x0 + (room - gap * (notes.length - 1)) / 2 : x0 + room / 2;
+  notes.forEach((n, i) => {
+    const hand = n.hand ?? (clef === 'RL' ? (n.step >= 0 ? 'R' : 'L') : clef);
+    const g = geo[hand];
+    const x = start + i * gap, y = g.y(n.step);
+    const grp = el('g', { class: `n ${n.cls ?? ''}` }, svg);
+    for (const s of ledgerSteps(hand, n.step)) el('line', { class: 'ledger', x1: x - 15, x2: x + 15, y1: g.y(s), y2: g.y(s) }, grp);
+    if (n.alter) text(grp, n.alter > 0 ? '♯' : '♭', x - 22, y + 8, 26, { class: 'acc', 'font-family': MUSIC_FONT });
+    el('ellipse', { class: 'head', cx: x, cy: y, rx: 8.5, ry: 6.2, transform: `rotate(-20 ${x} ${y})` }, grp);
+    if (n.label) {
+      const ly = clef === 'RL' ? y + 5 : geo.height - 14;
+      text(grp, n.label, clef === 'RL' ? x + 26 : x, ly, n.label.length > 2 ? 13 : 17, { class: 'name big' });
+    }
+  });
+}
