@@ -239,6 +239,7 @@ dialog select { width:100%; margin:10px 0 16px; }
 .tour-card .tour-try { background:var(--accent-soft); border-radius:10px; padding:8px 12px; font-weight:600; }
 .tour-card .tour-try.good { background:#E3F5EA; color:var(--green); }
 .tour-card .row { margin-top:12px; }
+.tour-card .row .row { margin-top:0; }
 .tour-dots { display:flex; gap:5px; }
 .tour-dots i { width:7px; height:7px; border-radius:50%; background:var(--line); }
 .tour-dots i.on { background:var(--blue); }
