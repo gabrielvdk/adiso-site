@@ -402,3 +402,20 @@ body.focus .result .row { margin-top:0; }
 
 /* Done with a step: no keys, room for the result */
 body.focus.finished .keyswrap { display:none; }
+
+/* Header on one line, also on a tablet: less padding, the chosen input keeps its name, the rest icons only */
+.top nav { flex-wrap:nowrap; white-space:nowrap; }
+.status { max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 1400px) {
+  .top { gap:12px; padding:8px 16px; flex-wrap:nowrap; }
+  .top nav a { padding:6px 11px; }
+  .seg.light button:not(.on) span, #tourBtn span { display:none; }
+  .seg.light button { padding:6px 10px; }
+}
+@media (max-width: 1100px) { .status { max-width:120px; } }
+@media (max-width: 900px) {
+  .brand span { display:none; }
+  .top nav a { padding:5px 9px; font-size:15px; }
+  .top { gap:8px; padding:6px 10px; }
+}
+@media (max-width: 700px) { .top { flex-wrap:wrap; } }

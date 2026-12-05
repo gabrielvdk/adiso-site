@@ -1,18 +1,18 @@
 // Note by Note (web version of Mijn Eerste Piano): songs, practice modes, MusicXML import and the trainers.
-import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadv3ac';
-import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadv3ac';
-import { StaffView } from './staff.js?v=mxadv3ac';
-import { builtinSongs, LEVELS } from './songs.js?v=mxadv3ac';
-import { positionAt } from './fingering.js?v=mxadv3ac';
-import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadv3ac';
-import * as store from './store.js?v=mxadv3ac';
-import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadv3ac';
-import { Microphone, keyOffset } from './pitch.js?v=mxadv3ac';
-import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadv3ac';
-import { drawHand, tipFor } from './hand.js?v=mxadv3ac';
-import { createTour } from './tour.js?v=mxadv3ac';
-import { lessonCourse } from './lessons.js?v=mxadv3ac';
-import { createConnectGuide } from './connect.js?v=mxadv3ac';
+import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadz9xk';
+import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadz9xk';
+import { StaffView } from './staff.js?v=mxadz9xk';
+import { builtinSongs, LEVELS } from './songs.js?v=mxadz9xk';
+import { positionAt } from './fingering.js?v=mxadz9xk';
+import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadz9xk';
+import * as store from './store.js?v=mxadz9xk';
+import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadz9xk';
+import { Microphone, keyOffset } from './pitch.js?v=mxadz9xk';
+import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadz9xk';
+import { drawHand, tipFor } from './hand.js?v=mxadz9xk';
+import { createTour } from './tour.js?v=mxadz9xk';
+import { lessonCourse } from './lessons.js?v=mxadz9xk';
+import { createConnectGuide } from './connect.js?v=mxadz9xk';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();

@@ -1,9 +1,9 @@
 // MusicXML import (.musicxml / .xml, and compressed .mxl) into the song format of music.js.
 // Reads one part; on a piano part, staff 1 is the right hand and staff 2 the left hand.
 // Repeats are played once, grace notes are skipped, ties become one held note.
-import { parseXml, child, childrenOf, textAt } from './xml.js?v=mxadv3ac';
-import { LETTERS, pitchOf } from './music.js?v=mxadv3ac';
-import { fingerSong } from './fingering.js?v=mxadv3ac';
+import { parseXml, child, childrenOf, textAt } from './xml.js?v=mxadz9xk';
+import { LETTERS, pitchOf } from './music.js?v=mxadz9xk';
+import { fingerSong } from './fingering.js?v=mxadz9xk';
 
 /** Turns file bytes into MusicXML text, unzipping .mxl files. */
 export async function musicXmlText(bytes) {

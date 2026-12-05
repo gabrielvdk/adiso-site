@@ -1,11 +1,11 @@
 // The note-reading course: a path of 12 short lessons (content in lessondata.js), a daily review,
 // and the lesson player with its step types: intro, find, names, meet, read, choice and melody.
-import { LESSONS, knownAfter, stepOf } from './lessondata.js?v=mxadv3ac';
-import { buildSong } from './notation.js?v=mxadv3ac';
-import { WaitMode, LETTERS, pitchOf, dutchName, spell } from './music.js?v=mxadv3ac';
-import { StaffView, drawNoteRow, drawSingleNote } from './staff.js?v=mxadv3ac';
-import { chime } from './audio.js?v=mxadv3ac';
-import { builtinSongs } from './songs.js?v=mxadv3ac';
+import { LESSONS, knownAfter, stepOf } from './lessondata.js?v=mxadz9xk';
+import { buildSong } from './notation.js?v=mxadz9xk';
+import { WaitMode, LETTERS, pitchOf, dutchName, spell } from './music.js?v=mxadz9xk';
+import { StaffView, drawNoteRow, drawSingleNote } from './staff.js?v=mxadz9xk';
+import { chime } from './audio.js?v=mxadz9xk';
+import { builtinSongs } from './songs.js?v=mxadz9xk';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const nameOf = (step) => `${LETTERS[((step % 7) + 7) % 7]}${Math.floor(step / 7) + 4}`;

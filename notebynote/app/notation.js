@@ -4,8 +4,8 @@
 //   w h q e s = whole, half, quarter, eighth, sixteenth;  '.' after it = dotted
 //   rq   = quarter rest           (C4E4G4)h = chord           E4q~ = tied to the next note
 //   E4q/3 = play with finger 3    |  = bar line (checked: every full bar must add up)
-import { LETTERS, pitchOf } from './music.js?v=mxadv3ac';
-import { fingerSong } from './fingering.js?v=mxadv3ac';
+import { LETTERS, pitchOf } from './music.js?v=mxadz9xk';
+import { fingerSong } from './fingering.js?v=mxadz9xk';
 
 const DUR = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
 const NOTE = /([A-G])(#{1,2}|b{1,2})?(-?\d)/g;

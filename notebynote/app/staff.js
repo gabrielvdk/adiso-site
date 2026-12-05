@@ -1,6 +1,6 @@
 // Draws a song on one or two staves (treble for the right hand, bass for the left) as a scrolling SVG.
 // The layout is built once per song; playing only toggles classes and moves the scroll position.
-import { keyAlters, keySignatureLetters, measureBeats, noteName, songLength } from './music.js?v=mxadv3ac';
+import { keyAlters, keySignatureLetters, measureBeats, noteName, songLength } from './music.js?v=mxadz9xk';
 
 const NS = 'http://www.w3.org/2000/svg';
 const H = 7;                 // half the distance between two staff lines
