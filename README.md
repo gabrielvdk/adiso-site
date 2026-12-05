@@ -5,6 +5,8 @@ Website van Adiso, uitgever van apps. Statisch, gehost op GitHub Pages.
 - `/` en `/en/`: Adiso
 - `/notetoself/` en `/en/notetoself/`: Note to Self
 - `/notetoself/privacy/` en `/en/notetoself/privacy/`: privacybeleid (Play Store en Google OAuth-verificatie)
+- `/notebynote/` en `/en/notebynote/`: Note by Note (pianoapp in de browser)
+- `/notebynote/app/`: de app zelf. Niet hier bewerken: de bron staat in [my-first-piano](https://github.com/gabrielvdk/my-first-piano) (`web/`); kopieer met `node web/publish.mjs ../adiso-site`.
 
 Het contactadres staat niet als geheel in de HTML; `assets/contact.js` stelt het in de browser samen (simpele spambescherming zonder server).
 

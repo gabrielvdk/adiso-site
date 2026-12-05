@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note by Note – leer piano spelen, noot voor noot</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1E5EFF">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="brand"><img src="icon.svg" alt="" width="30" height="30">Note by <span>Note</span></a>
+  <nav>
+    <a href="#/" data-nav="home">Liedjes</a>
+    <a href="#/lezen" data-nav="lezen">Noten lezen</a>
+    <a href="#/vingers" data-nav="vingers">Vingers</a>
+    <a href="#/instellingen" data-nav="instellingen">Instellingen</a>
+  </nav>
+  <div id="status" class="status">Geen keyboard</div>
+  <button id="connect" class="small">Keyboard verbinden</button>
+</header>
+
+<main>
+  <!-- ============ Home: songs ============ -->
+  <section id="view-home" class="view" hidden>
+    <div class="intro card">
+      <div>
+        <h1>Hoi!<br><span class="accent">Wat gaan we spelen?</span></h1>
+        <p class="quiet">Begin bovenaan en werk naar beneden: elk liedje is een beetje moeilijker. Elk liedje heeft een oefenplan dat je stap voor stap helpt.</p>
+      </div>
+      <button id="continue" class="big">Verder met …</button>
+    </div>
+    <div id="levels"></div>
+
+    <div class="card">
+      <div class="row between">
+        <div>
+          <h2>Mijn liedjes</h2>
+          <p class="quiet">Zet een MusicXML-bestand (.musicxml, .xml of .mxl) op deze tablet en oefen het hier. Het blijft bewaard in deze browser, alleen op dit apparaat.</p>
+        </div>
+        <label class="button">MusicXML toevoegen<input id="importFile" type="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden></label>
+      </div>
+      <p id="importError" class="error" hidden></p>
+      <div id="imported" class="songs"></div>
+    </div>
+  </section>
+
+  <!-- ============ Practice a song ============ -->
+  <section id="view-song" class="view" hidden>
+    <div class="card">
+      <div class="row between wrap">
+        <div>
+          <a href="#/" class="back">← Alle liedjes</a>
+          <h1 id="songTitle"></h1>
+          <p id="songComposer" class="quiet"></p>
+        </div>
+        <div id="songStars" class="stars small"></div>
+      </div>
+      <p id="songTip" class="tip"></p>
+      <div class="plan">
+        <h3>Oefenplan</h3>
+        <ol id="plan"></ol>
+      </div>
+    </div>
+
+    <div class="card practice">
+      <div class="controls">
+        <div class="seg" id="modeSeg" role="group" aria-label="Manier van oefenen">
+          <button data-mode="listen">Luisteren</button>
+          <button data-mode="position">Handpositie</button>
+          <button data-mode="wait">Stap voor stap</button>
+          <button data-mode="tempo">Op tempo</button>
+        </div>
+        <div class="seg" id="handSeg" role="group" aria-label="Welke hand">
+          <button data-hands="R">Rechts</button>
+          <button data-hands="L">Links</button>
+          <button data-hands="RL">Samen</button>
+        </div>
+        <label>Tempo <select id="speed"><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option></select></label>
+        <label>Maat <select id="barFrom"></select> t/m <select id="barTo"></select></label>
+        <button id="wholeSong" class="ghost small">Hele stuk</button>
+        <label class="check"><input type="checkbox" id="names"> Nootnamen</label>
+        <label class="check"><input type="checkbox" id="fingers"> Vingers</label>
+      </div>
+      <div class="staffbox"><svg id="staff" role="img" aria-label="Bladmuziek"></svg></div>
+      <div class="row between">
+        <p id="message" class="message"></p>
+        <div class="row">
+          <span id="progress" class="quiet"></span>
+          <button id="startBtn">Start</button>
+          <button id="stopBtn" class="ghost" hidden>Stop</button>
+        </div>
+      </div>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ Note reading trainer ============ -->
+  <section id="view-lezen" class="view" hidden>
+    <div class="card">
+      <h1>Noten lezen</h1>
+      <p class="quiet">Je ziet één noot. Speel hem op het keyboard, op precies de goede plek. Hoe sneller je hem vindt, hoe beter je kunt lezen. Een lampje helpt als het te lang duurt, maar zelf vinden telt het meest.</p>
+      <div id="readLevels" class="levelpick"></div>
+    </div>
+    <div id="readPlay" class="card trainer" hidden>
+      <div class="row between">
+        <h2 id="readTitle"></h2>
+        <span id="readCount" class="quiet"></span>
+      </div>
+      <p id="readTip" class="tip"></p>
+      <div class="trainer-grid">
+        <svg id="readStaff" class="single" role="img" aria-label="Noot om te lezen"></svg>
+        <div>
+          <p id="readMsg" class="message"></p>
+          <div id="readTimer" class="timer"><div></div></div>
+        </div>
+      </div>
+      <div id="readResult" class="result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ Finger trainer ============ -->
+  <section id="view-vingers" class="view" hidden>
+    <div class="card">
+      <h1>Vingers</h1>
+      <p class="quiet">Elke vinger heeft een nummer: de duim is 1, de pink is 5. Leg je hand op de lampjes en speel de vinger die je ziet. Zo leer je zonder te kijken welke vinger welke toets speelt.</p>
+      <div id="fingerLevels" class="levelpick"></div>
+    </div>
+    <div id="fingerPlay" class="card trainer" hidden>
+      <div class="row between">
+        <h2 id="fingerTitle"></h2>
+        <span id="fingerCount" class="quiet"></span>
+      </div>
+      <div class="trainer-grid">
+        <svg id="hand" class="hand" viewBox="0 0 220 220" role="img" aria-label="Hand met vingernummers"></svg>
+        <div>
+          <div id="fingerBig" class="bignum"></div>
+          <p id="fingerMsg" class="message"></p>
+          <div id="fingerTimer" class="timer"><div></div></div>
+        </div>
+      </div>
+      <div id="fingerResult" class="result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ Settings ============ -->
+  <section id="view-instellingen" class="view" hidden>
+    <div class="card">
+      <h1>Instellingen</h1>
+      <div class="form">
+        <label>Lampjes op het keyboard
+          <select id="setLights">
+            <option value="delay">Als je te lang wacht</option>
+            <option value="mistake">Na een fout</option>
+            <option value="always">Altijd</option>
+            <option value="off">Uit</option>
+          </select>
+        </label>
+        <label>Te lang wachten is
+          <select id="setDelay">
+            <option value="1">1 seconde</option><option value="2">2 seconden</option><option value="3">3 seconden</option><option value="5">5 seconden</option>
+          </select>
+        </label>
+        <label>Geluid van de app
+          <select id="setSound">
+            <option value="auto">Via het keyboard als het verbonden is</option>
+            <option value="tablet">Via de tablet</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="setMetronome"> Metronoom bij "Op tempo"</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Keyboard</h2>
+      <p class="quiet">Zet op het keyboard <b>MIDI In Navigate</b> op <b>Right hand off</b>: dan lichten de toetsen op zonder geluid. Casio gebruikt kanaal 4 voor de rechterhand en kanaal 3 voor de linkerhand.</p>
+      <div class="row">
+        <button id="testLights" class="ghost">Test lampjes</button>
+        <button id="testSound" class="ghost">Testnoot (C4)</button>
+      </div>
+      <ul id="log" class="log"></ul>
+    </div>
+  </section>
+
+  <div id="keys" class="keys" aria-label="Toetsen op het scherm"></div>
+</main>
+
+<dialog id="partDialog">
+  <form method="dialog">
+    <h2>Welke partij wil je oefenen?</h2>
+    <p class="quiet">Dit bestand heeft meer dan één partij.</p>
+    <select id="partSelect"></select>
+    <div class="row end">
+      <button value="cancel" class="ghost">Annuleren</button>
+      <button value="ok">Oefenen</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
