@@ -1,18 +1,19 @@
-// Note by Note (web version of Mijn Eerste Piano): songs, practice modes, MusicXML import and the trainers.
-import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxaehmsh';
-import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxaehmsh';
-import { StaffView } from './staff.js?v=mxaehmsh';
-import { builtinSongs, LEVELS } from './songs.js?v=mxaehmsh';
-import { positionAt } from './fingering.js?v=mxaehmsh';
-import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxaehmsh';
-import * as store from './store.js?v=mxaehmsh';
-import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxaehmsh';
-import { Microphone, keyOffset } from './pitch.js?v=mxaehmsh';
-import { readingTrainer, fingerTrainer } from './trainers.js?v=mxaehmsh';
-import { drawHand, tipFor } from './hand.js?v=mxaehmsh';
-import { createTour } from './tour.js?v=mxaehmsh';
-import { lessonCourse } from './lessons.js?v=mxaehmsh';
-import { createConnectGuide } from './connect.js?v=mxaehmsh';
+// Note by Note (web version of Mijn Eerste Piano): songs, practice modes, song import and the trainers.
+import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxaetbu7';
+import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxaetbu7';
+import { StaffView } from './staff.js?v=mxaetbu7';
+import { builtinSongs, LEVELS } from './songs.js?v=mxaetbu7';
+import { positionAt } from './fingering.js?v=mxaetbu7';
+import { importMusicXml } from './musicxml.js?v=mxaetbu7';
+import { readSongFile, FORMAT_NAMES } from './importer.js?v=mxaetbu7';
+import * as store from './store.js?v=mxaetbu7';
+import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxaetbu7';
+import { Microphone, keyOffset } from './pitch.js?v=mxaetbu7';
+import { readingTrainer, fingerTrainer } from './trainers.js?v=mxaetbu7';
+import { drawHand, tipFor } from './hand.js?v=mxaetbu7';
+import { createTour } from './tour.js?v=mxaetbu7';
+import { lessonCourse } from './lessons.js?v=mxaetbu7';
+import { createConnectGuide } from './connect.js?v=mxaetbu7';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();
@@ -328,7 +329,7 @@ function renderHome() {
   const imp = $('imported');
   imp.replaceChildren();
   for (const s of store.importedSongs()) {
-    const c = songCard(s, 'MusicXML', false);
+    const c = songCard(s, FORMAT_NAMES[s.source] ?? 'Eigen', false);
     const del = document.createElement('button');
     del.className = 'del';
     del.textContent = 'Wis';
@@ -387,7 +388,7 @@ async function seedExample() {
 }
 seedExample();
 
-// ---------- MusicXML import ----------
+// ---------- Import: MusicXML, MuseScore, MIDI, ABC, MusiCAD ----------
 $('importFile').onchange = async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -395,22 +396,25 @@ $('importFile').onchange = async (e) => {
   const err = $('importError');
   err.hidden = true;
   try {
-    const xml = await musicXmlText(await file.arrayBuffer());
-    const parts = partsOf(xml).filter((p) => p.notes > 0);
-    let part = parts[0]?.index ?? 0;
-    if (parts.length > 1) {
+    const read = await readSongFile(file.name, await file.arrayBuffer());
+    let choice = read.choices[0].value;
+    if (read.choices.length > 1) {
       const sel = $('partSelect');
-      sel.replaceChildren(...parts.map((p) => new Option(`${p.name} (${p.staves > 1 ? 'twee handen' : 'één notenbalk'}, ${p.notes} noten)`, p.index)));
+      sel.replaceChildren(...read.choices.map((c) => new Option(c.label, c.value)));
+      $('partHint').textContent = read.format === 'midi'
+        ? 'Een MIDI-bestand heeft sporen in plaats van handen. De eerste keuze is de beste gok; klinkt het niet goed, importeer het dan nog een keer met een andere keuze.'
+        : 'Dit bestand heeft meer dan één partij.';
       const dlg = $('partDialog');
       dlg.showModal();
       const answer = await new Promise((res) => dlg.addEventListener('close', () => res(dlg.returnValue), { once: true }));
       if (answer !== 'ok') return;
-      part = Number(sel.value);
+      choice = sel.value;
     }
-    const song = importMusicXml(xml, { part, fileName: file.name });
+    const song = read.build(choice);
     if (!store.saveImported(song)) throw new Error('De opslag van de browser is vol. Verwijder eerst een ander liedje.');
     location.hash = `#/liedje/${encodeURIComponent(song.id)}`;
   } catch (ex) {
+    console.warn('Import:', ex);
     err.textContent = `Dit bestand lukt niet: ${ex.message}`;
     err.hidden = false;
   }
@@ -466,7 +470,7 @@ function openSong(id, focusStep = null) {
   P.staff ??= new StaffView($('staff'));
   $('songTitle').textContent = song.title;
   $('songComposer').textContent = song.composer;
-  $('songTip').textContent = song.tip ?? (song.source === 'musicxml' ? 'Eigen liedje. De vingernummers heeft de app zelf bedacht: je juf of meester weet misschien een betere vingerzetting.' : '');
+  $('songTip').textContent = song.tip ?? (song.source && song.source !== 'builtin' ? 'Eigen liedje. De vingernummers heeft de app zelf bedacht: je juf of meester weet misschien een betere vingerzetting.' : '');
   const h = handsIn(song);
   for (const b of $('handSeg').children) b.hidden = !(h === 'RL' || b.dataset.hands === h);
   $('handSeg').hidden = h !== 'RL';

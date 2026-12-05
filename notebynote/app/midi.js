@@ -1,5 +1,5 @@
 // Web MIDI connection to the keyboard: input (key presses) and output (sound, Casio key lights).
-import { parseMessage } from './music.js?v=mxaehmsh';
+import { parseMessage } from './music.js?v=mxaetbu7';
 
 /** 0-based channels Casio LK keyboards use for "navigate" key lights (channel 4 right, 3 left). */
 export const RIGHT_NAV = 3;

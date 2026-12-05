@@ -1,7 +1,7 @@
 // The tutorial: a short tour along the screens that shows how the app works.
 // It starts by itself on the first visit and can be replayed any time with "? Uitleg" in the header.
-import { dutchName } from './music.js?v=mxaehmsh';
-import { chime } from './audio.js?v=mxaehmsh';
+import { dutchName } from './music.js?v=mxaetbu7';
+import { chime } from './audio.js?v=mxaetbu7';
 
 /** Steps. `route`: screen to show; `target`: element to point at; `play`: a key to try (MIDI pitch). */
 const STEPS = (ctx) => [
@@ -33,7 +33,7 @@ const STEPS = (ctx) => [
     route: '#/',
     target: '#continue',
     title: 'Kies een liedje',
-    text: 'Er zijn 25 liedjes, van heel makkelijk naar moeilijk. Begin bovenaan. Met deze knop ga je steeds verder waar je gebleven was. Je eigen bladmuziek (MusicXML) voeg je onderaan toe.',
+    text: 'Er zijn 25 liedjes, van heel makkelijk naar moeilijk. Begin bovenaan. Met deze knop ga je steeds verder waar je gebleven was. Je eigen bladmuziek (MusicXML, MuseScore, MIDI, ABC of MusiCAD) voeg je onderaan toe.',
   },
   {
     route: '#/liedje/mary',

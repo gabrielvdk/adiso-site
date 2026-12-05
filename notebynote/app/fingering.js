@@ -2,7 +2,7 @@
 // Fingers: 1 = thumb ... 5 = little finger, for both hands (the left hand is mirrored).
 // The costs prefer the five-finger positions children learn first: one finger per white key,
 // thumb-under / finger-over only when the line really needs it, never the same finger twice in a row.
-import { diatonicStep, isBlack, steps } from './music.js?v=mxaehmsh';
+import { diatonicStep, isBlack, steps } from './music.js?v=mxaetbu7';
 
 /** Position on the keyboard in white keys; a black key sits half-way. */
 const kp = (p) => diatonicStep(p) + (isBlack(p) ? 0.5 : 0);

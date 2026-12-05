@@ -1,6 +1,6 @@
 // Connecting a keyboard, step by step. Opens when someone picks "Keyboard" and none is connected.
 // You can't close it with a keyboard missing: you either get it connected or pick another way to play.
-import { dutchNameWithOctave } from './music.js?v=mxaehmsh';
+import { dutchNameWithOctave } from './music.js?v=mxaetbu7';
 
 /**
  * ctx: { midi, touch: boolean, onConnected(), onFallback(mode) }

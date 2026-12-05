@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#1E5EFF">
-<link rel="stylesheet" href="style.css?v=mxaehmsh">
+<link rel="stylesheet" href="style.css?v=mxaetbu7">
 </head>
 <body>
 <header class="top">
@@ -51,9 +51,9 @@
       <div class="row between">
         <div>
           <h2>Mijn liedjes</h2>
-          <p class="quiet">Zet een MusicXML-bestand (.musicxml, .xml of .mxl) op deze tablet en oefen het hier. Het blijft bewaard in deze browser, alleen op dit apparaat.</p>
+          <p class="quiet">Zet bladmuziek op deze tablet en oefen het hier: MusicXML (.musicxml, .xml, .mxl), MuseScore (.mscz), MIDI (.mid), ABC (.abc) of MusiCAD (.mc). Het blijft bewaard in deze browser, alleen op dit apparaat.</p>
         </div>
-        <label class="button">MusicXML toevoegen<input id="importFile" type="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden></label>
+        <label class="button">Liedje toevoegen<input id="importFile" type="file" hidden></label>
       </div>
       <p id="importError" class="error" hidden></p>
       <div id="imported" class="songs"></div>
@@ -285,7 +285,7 @@
 <dialog id="partDialog">
   <form method="dialog">
     <h2>Welke partij wil je oefenen?</h2>
-    <p class="quiet">Dit bestand heeft meer dan één partij.</p>
+    <p id="partHint" class="quiet">Dit bestand heeft meer dan één partij.</p>
     <select id="partSelect"></select>
     <div class="row end">
       <button value="cancel" class="ghost">Annuleren</button>
@@ -294,6 +294,6 @@
   </form>
 </dialog>
 
-<script type="module" src="app.js?v=mxaehmsh"></script>
+<script type="module" src="app.js?v=mxaetbu7"></script>
 </body>
 </html>
