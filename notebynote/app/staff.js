@@ -1,6 +1,6 @@
 // Draws a song on one or two staves (treble for the right hand, bass for the left) as a scrolling SVG.
 // The layout is built once per song; playing only toggles classes and moves the scroll position.
-import { keyAlters, keySignatureLetters, measureBeats, noteName, songLength } from './music.js?v=mxadz9xk';
+import { keyAlters, keySignatureLetters, measureBeats, noteName, songLength } from './music.js?v=mxaehmsh';
 
 const NS = 'http://www.w3.org/2000/svg';
 const H = 7;                 // half the distance between two staff lines
@@ -111,6 +111,8 @@ export class StaffView {
       if (i > 0) el('line', { class: 'barline', x1: xOf(b) - pad, x2: xOf(b) - pad, y1: firstY, y2: lastY }, L);
       text(L, String(i + 1), xOf(b) - pad + 3, firstY - 5, 11, { class: 'barno', 'text-anchor': 'start' });
     });
+    // A change of time signature mid-song (e.g. one bar of 2/4 in a 3/4 song), under the bar line where it starts.
+    for (const m of song.meters ?? []) text(L, `${m.time[0]}/${m.time[1]}`, xOf(m.beat) - pad, lastY + 24, 15, { class: 'meter', 'text-anchor': 'middle' });
     el('line', { class: 'barline', x1: endX - 6, x2: endX - 6, y1: firstY, y2: lastY }, L);
     el('line', { class: 'barline end', x1: endX, x2: endX, y1: firstY, y2: lastY }, L);
 

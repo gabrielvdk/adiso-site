@@ -67,6 +67,8 @@ input[type=checkbox] { accent-color:var(--blue); width:17px; height:17px; }
 .intro .big:hover { background:#E85A12; border-color:#E85A12; }
 .level h2::before, .plan h3::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent); margin-right:10px; vertical-align:middle; position:relative; top:-2px; }
 .level h2 span { color:var(--quiet); font-weight:500; font-size:17px; margin-left:8px; letter-spacing:0; }
+.sint { border-top:4px solid #c8102e; }
+.sint h2::before { background:#c8102e; }
 .songs { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:12px; margin-top:12px; }
 .songcard { position:relative; text-align:left; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:13px 15px; min-height:100px; font-weight:400; }
 .songcard:hover { background:#fff; border-color:var(--blue); box-shadow:0 4px 14px rgba(30,94,255,.12); }
@@ -120,6 +122,7 @@ svg .panel-bg { fill:#fff; }
 svg .clef, svg .timesig, svg .acc { fill:var(--ink); }
 svg .timesig { font-weight:800; font-family: Georgia, serif; }
 svg .barno { fill:var(--quiet); }
+svg .meter { fill:var(--accent); font-weight:700; }
 svg .rest { fill:var(--ink); }
 svg .n { color:var(--ink); }
 svg .n .head { fill:currentColor; stroke:currentColor; stroke-width:0; }

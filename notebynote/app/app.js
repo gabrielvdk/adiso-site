@@ -1,18 +1,18 @@
 // Note by Note (web version of Mijn Eerste Piano): songs, practice modes, MusicXML import and the trainers.
-import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxadz9xk';
-import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxadz9xk';
-import { StaffView } from './staff.js?v=mxadz9xk';
-import { builtinSongs, LEVELS } from './songs.js?v=mxadz9xk';
-import { positionAt } from './fingering.js?v=mxadz9xk';
-import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxadz9xk';
-import * as store from './store.js?v=mxadz9xk';
-import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxadz9xk';
-import { Microphone, keyOffset } from './pitch.js?v=mxadz9xk';
-import { readingTrainer, fingerTrainer } from './trainers.js?v=mxadz9xk';
-import { drawHand, tipFor } from './hand.js?v=mxadz9xk';
-import { createTour } from './tour.js?v=mxadz9xk';
-import { lessonCourse } from './lessons.js?v=mxadz9xk';
-import { createConnectGuide } from './connect.js?v=mxadz9xk';
+import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameWithOctave, isBlack, noteName, spell, measureBeats } from './music.js?v=mxaehmsh';
+import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js?v=mxaehmsh';
+import { StaffView } from './staff.js?v=mxaehmsh';
+import { builtinSongs, LEVELS } from './songs.js?v=mxaehmsh';
+import { positionAt } from './fingering.js?v=mxaehmsh';
+import { musicXmlText, partsOf, importMusicXml } from './musicxml.js?v=mxaehmsh';
+import * as store from './store.js?v=mxaehmsh';
+import { tone, click, audioTimeOf, ownSound } from './audio.js?v=mxaehmsh';
+import { Microphone, keyOffset } from './pitch.js?v=mxaehmsh';
+import { readingTrainer, fingerTrainer } from './trainers.js?v=mxaehmsh';
+import { drawHand, tipFor } from './hand.js?v=mxaehmsh';
+import { createTour } from './tour.js?v=mxaehmsh';
+import { lessonCourse } from './lessons.js?v=mxaehmsh';
+import { createConnectGuide } from './connect.js?v=mxaehmsh';
 
 const $ = (id) => document.getElementById(id);
 const midi = new Midi();
@@ -284,7 +284,7 @@ window.addEventListener('hashchange', route);
 // =====================================================================
 // Home: songs by level, imported songs
 // =====================================================================
-const allSongs = () => [...builtinSongs(), ...store.importedSongs()];
+const allSongs = () => [...builtinSongs(), ...sinterklaasSongs, ...store.importedSongs()];
 const findSong = (id) => allSongs().find((s) => s.id === id);
 
 function songCard(song, number, isNext) {
@@ -322,6 +322,9 @@ function renderHome() {
     for (const s of builtinSongs().filter((x) => x.level === level.n)) card.querySelector('.songs').appendChild(songCard(s, number++, s === next));
     box.appendChild(card);
   }
+  const sint = $('sinterklaas');
+  sint.hidden = !sinterklaasSongs.length;
+  sint.querySelector('.songs').replaceChildren(...sinterklaasSongs.map((s, i) => songCard(s, i + 1, false)));
   const imp = $('imported');
   imp.replaceChildren();
   for (const s of store.importedSongs()) {
@@ -338,6 +341,34 @@ function renderHome() {
     imp.appendChild(c);
   }
   if (!store.importedSongs().length) imp.innerHTML = '<p class="quiet">Nog geen eigen liedjes.</p>';
+}
+
+// ---------- Sinterklaas songs ----------
+// Five public-domain Sinterklaas songs, transcribed from sheet music into web/sinterklaas/ (melody, right hand).
+// They are loaded on every visit (not stored in "Mijn liedjes"), so they can't be deleted and updates arrive.
+const SINTERKLAAS = [
+  { file: 'sinterklaas-kapoentje', tip: 'Zes-achtste maat: tel 1-2-3, 4-5-6. Een kwartnoot duurt twee tellen, een achtste één.' },
+  { file: 'sinterklaasje-bonne-bonne-bonne', tip: 'Bij "bonne, bonne, bonne" gaan de achtste noten snel: tel 1-en-2-en.' },
+  { file: 'zie-ginds-komt-de-stoomboot', tip: 'Let op de mol: de B is hier een Bes, de zwarte toets links van de B.' },
+  { file: 'zie-de-maan-schijnt-door-de-bomen', tip: 'De maatsoort wisselt: meestal drie tellen per maat, soms maar twee. De F is een Fis.' },
+  { file: 'hop-hop-hop', tip: 'Een vrolijk paardje: hou de achtste noten gelijk, als hoefgetrappel. De B is een Bes.' },
+];
+const sinterklaasSongs = [];
+let sinterklaasLoaded = false;
+async function loadSinterklaas() {
+  const songs = await Promise.all(SINTERKLAAS.map(async ({ file, tip }) => {
+    try {
+      const res = await fetch(`sinterklaas/${file}.musicxml`);
+      if (!res.ok) return null;
+      const song = importMusicXml(await res.text(), { id: `sint-${file}`, fileName: `${file}.musicxml` });
+      return Object.assign(song, { composer: 'Sinterklaasliedje', tip });
+    } catch (err) { console.warn('Sinterklaasliedje:', file, err); return null; }
+  }));
+  sinterklaasSongs.push(...songs.filter(Boolean));
+  sinterklaasLoaded = true;
+  const hash = location.hash.replace(/^#\/?/, '');
+  if (!hash) renderHome();
+  else if (hash.startsWith('liedje/sint-') && !P.song?.id.startsWith('sint-')) route(); // the address asked for one
 }
 
 // ---------- The example "own song" ----------
@@ -429,7 +460,7 @@ window.addEventListener('keydown', (e) => {
 
 function openSong(id, focusStep = null) {
   const song = findSong(id);
-  if (!song) { location.hash = '#/'; return; }
+  if (!song) { if (sinterklaasLoaded) location.hash = '#/'; return; } // a Sinterklaas song may still be loading
   show('song');
   P.song = song;
   P.staff ??= new StaffView($('staff'));
@@ -1226,6 +1257,7 @@ $('tourBtn').onclick = () => tour.start();
 
 initSettings();
 route();
+loadSinterklaas();
 renderInput();
 if (!settings.tourSeen) setTimeout(() => tour.start(), 400);
 // Chrome remembers the MIDI permission; connect straight away when it was granted before.

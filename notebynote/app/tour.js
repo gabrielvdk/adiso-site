@@ -1,7 +1,7 @@
 // The tutorial: a short tour along the screens that shows how the app works.
 // It starts by itself on the first visit and can be replayed any time with "? Uitleg" in the header.
-import { dutchName } from './music.js?v=mxadz9xk';
-import { chime } from './audio.js?v=mxadz9xk';
+import { dutchName } from './music.js?v=mxaehmsh';
+import { chime } from './audio.js?v=mxaehmsh';
 
 /** Steps. `route`: screen to show; `target`: element to point at; `play`: a key to try (MIDI pitch). */
 const STEPS = (ctx) => [
