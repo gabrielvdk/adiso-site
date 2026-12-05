@@ -39,13 +39,13 @@ const STEPS = (ctx) => [
     route: '#/liedje/mary',
     target: '.plan',
     title: 'Het oefenplan',
-    text: 'Elk liedje heeft een oefenplan. Volg de stappen: eerst <b>luisteren</b>, dan je <b>hand op de goede plek</b> leggen, dan stap voor stap spelen en tot slot <b>op tempo</b>. Een vinkje betekent: gedaan.',
+    text: 'Elk liedje heeft een oefenplan. Volg de stappen: eerst <b>luisteren</b>, dan je <b>hand op de goede plek</b> leggen, dan stap voor stap spelen dan <b>op tempo</b> en tot slot <b>helemaal zelf</b>, zonder metronoom en lampjes. Een vinkje betekent: gedaan.',
   },
   {
     route: '#/liedje/mary',
     target: '#modeSeg',
     title: 'Zelf kiezen hoe je oefent',
-    text: '<b>Luisteren</b>: hoor hoe het klinkt. <b>Handpositie</b>: zie waar je vingers horen, met een hand op de toetsen. <b>Stap voor stap</b>: de app wacht op jou. <b>Op tempo</b>: spelen met de metronoom.',
+    text: '<b>Luisteren</b>: hoor hoe het klinkt. <b>Handpositie</b>: zie waar je vingers horen, met een hand op de toetsen. <b>Stap voor stap</b>: de app wacht op jou. <b>Op tempo</b>: spelen met de metronoom (die zet je uit met de knop ernaast). Maten, nootnamen en vingers vind je onder <b>Opties</b>.',
   },
   {
     route: '#/liedje/mary',

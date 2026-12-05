@@ -385,16 +385,18 @@ const PLAN_STEPS = {
   RL: { label: 'Samen, stap voor stap', mode: 'wait', hands: 'RL' },
   slow: { label: 'Op tempo, langzaam', mode: 'tempo', speed: 75 },
   full: { label: 'Op tempo, echt tempo', mode: 'tempo', speed: 100 },
+  solo: { label: 'Helemaal zelf', mode: 'tempo', speed: 100, solo: true },
 };
 const handsIn = (song) => [...new Set(song.notes.map((n) => n.hand ?? 'R'))].sort().reverse().join('');
 function planFor(song) {
   const h = handsIn(song);
-  const ids = ['listen', 'position', ...(h === 'RL' ? ['R', 'L', 'RL'] : [h]), 'slow', 'full'];
+  const ids = ['listen', 'position', ...(h === 'RL' ? ['R', 'L', 'RL'] : [h]), 'slow', 'full', 'solo'];
   return ids.map((id) => ({ id, ...PLAN_STEPS[id], hands: PLAN_STEPS[id].hands ?? h }));
 }
 
 const P = {
   song: null, staff: null, mode: 'wait', hands: 'R', speed: 100, from: 0, to: 0, planStep: null,
+  metro: true, // metronome while playing on tempo
   running: false, wait: null, tempo: null, raf: 0, timers: [],
   lastWrong: null, mistakeOnStep: null, hintTimer: 0, stepStartedAt: 0,
 };
@@ -420,7 +422,7 @@ function openSong(id) {
   P.from = 0; P.to = bars - 1;
   // Start on the first step of the plan that isn't done yet.
   const plan = planFor(song);
-  const next = plan.find((s) => !store.songProgress(song.id).plan[s.id]) ?? plan.find((s) => s.id === 'full');
+  const next = plan.find((s) => !store.songProgress(song.id).plan[s.id]) ?? plan.find((s) => s.id === 'solo');
   applyPlanStep(next, false);
   noteHandler = onSongNote;
   leaveView = () => stopRun();
@@ -453,7 +455,8 @@ function applyPlanStep(step, start) {
   P.hands = step.hands;
   if (step.speed) P.speed = step.speed;
   else if (step.mode !== 'tempo') P.speed = Math.min(P.speed, 100);
-  $('speed').value = String(P.speed);
+  // "Helemaal zelf": no metronome and no lights, just you and the music.
+  if (step.mode === 'tempo') P.metro = step.solo ? false : settings.metronome;
   renderPlan();
   setup();
   if (start) startRun();
@@ -464,8 +467,17 @@ function syncControls() {
   for (const b of $('handSeg').children) b.classList.toggle('on', b.dataset.hands === P.hands);
   $('barFrom').value = String(P.from);
   $('barTo').value = String(P.to);
-  $('speed').disabled = P.mode === 'wait' || P.mode === 'position';
+  const timed = P.mode === 'tempo' || P.mode === 'listen';
+  $('speedSeg').hidden = !timed;
+  for (const b of $('speedSeg').children) b.classList.toggle('on', Number(b.dataset.speed) === P.speed);
+  $('metroBtn').hidden = P.mode !== 'tempo';
+  $('metroBtn').setAttribute('aria-pressed', String(P.metro));
+  $('metroBtn').classList.toggle('on', P.metro);
   $('viewSeg').hidden = P.mode !== 'position';
+  const whole = P.from === 0 && P.to === P.song.bars.length - 1;
+  const extra = [!whole && `maat ${P.from + 1}–${P.to + 1}`, $('names').checked && 'namen'].filter(Boolean);
+  $('moreInfo').textContent = extra.length ? `· ${extra.join(', ')}` : '';
+  $('moreOpts').classList.toggle('active', extra.length > 0);
   for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.view === (settings.handView === 'numbers' ? 'numbers' : 'hand'));
 }
 
@@ -490,7 +502,7 @@ function setup() {
     listen: 'Luister eerst hoe het klinkt en kijk welke toetsen oplichten.',
     position: 'Leg je hand op de goede plek voordat je begint.',
     wait: 'De app wacht op elke noot. Neem rustig de tijd om te lezen.',
-    tempo: 'Speel mee met de metronoom. Na één maat aftellen begint het.',
+    tempo: P.planStep === 'solo' && !P.metro ? 'Helemaal zelf: geen metronoom en geen lampjes. Na één maat aftellen begint het.' : P.metro ? 'Speel mee met de metronoom. Na één maat aftellen begint het.' : 'Zonder metronoom: na één maat aftellen speel je op je eigen gevoel.',
   }[P.mode];
   message(intro);
   if (P.mode === 'wait' || P.mode === 'position') startRun();
@@ -666,7 +678,7 @@ function startTempo() {
   P.staff.showPlayhead(true);
   P.staff.paint(() => '');
   // Count-in and metronome.
-  if (settings.metronome) {
+  if (P.metro) {
     for (let b = -countIn; b < to - from - 1e-6; b += unit) {
       const isBarStart = b < 0 ? Math.abs(b + countIn) < 1e-6 : song.bars.some((x) => Math.abs(x - (from + b)) < 1e-6);
       schedule(msAt(from + b), () => click(null, isBarStart));
@@ -678,7 +690,7 @@ function startTempo() {
   const accomp = song.notes.filter((n) => !n.tied && !P.hands.includes(n.hand ?? 'R') && n.beat >= from - 1e-6 && n.beat < to - 1e-6);
   for (const n of accomp) schedule(msAt(n.beat) - 30, () => playNote(n.pitch, n.duration * secPerBeat * 0.95, msAt(n.beat)));
   // Lights a moment before each note, when lights are set to "always".
-  if (settings.lights === 'always') {
+  if (settings.lights === 'always' && P.planStep !== 'solo') {
     for (const g of steps(song, { hands: P.hands, from, to })) {
       schedule(msAt(g[0].beat) - secPerBeat * 500, () => setLights(new Map(g.map((n) => [n.pitch, n.hand ?? 'R'])), new Map(g.map((n) => [n.pitch, { cls: 'hint', label: n.finger ?? '' }]))));
     }
@@ -731,7 +743,8 @@ function finishTempo() {
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
   const bothHands = P.hands === handsIn(P.song);
   if (whole && bothHands && stars >= 2) {
-    if (P.speed >= 100) { store.markStep(P.song.id, 'full', stars); store.markStep(P.song.id, 'slow'); }
+    if (P.speed >= 100 && !P.metro) { store.markStep(P.song.id, 'solo', stars); store.markStep(P.song.id, 'full'); store.markStep(P.song.id, 'slow'); }
+    else if (P.speed >= 100) { store.markStep(P.song.id, 'full', stars); store.markStep(P.song.id, 'slow'); }
     else if (P.speed >= 75 || P.speed >= 50) store.markStep(P.song.id, 'slow', stars);
   }
   const lines = [`${Math.round(t.score * 100)} punten van de 100: ${c.good} precies, ${c.ok} bijna, ${c.miss} gemist, ${c.wrong} verkeerd.`];
@@ -882,7 +895,15 @@ $('viewSeg').onclick = (e) => {
   if (P.mode === 'position' && P.position) showPositionTarget();
 };
 $('handSeg').onclick = (e) => { const h = e.target.closest('button')?.dataset.hands; if (h) { P.hands = h; setup(); } };
-$('speed').onchange = () => { P.speed = Number($('speed').value); setup(); };
+$('speedSeg').onclick = (e) => { const s = e.target.closest('button')?.dataset.speed; if (s) { P.speed = Number(s); setup(); } };
+$('metroBtn').onclick = () => {
+  P.metro = !P.metro;
+  settings.metronome = P.metro;
+  store.saveSettings();
+  setup();
+};
+// Close the options panel when clicking elsewhere.
+document.addEventListener('pointerdown', (e) => { const d = $('moreOpts'); if (d.open && !d.contains(e.target)) d.open = false; });
 $('barFrom').onchange = () => { P.from = Number($('barFrom').value); P.to = Math.max(P.to, P.from); setup(); };
 $('barTo').onchange = () => { P.to = Number($('barTo').value); P.from = Math.min(P.from, P.to); setup(); };
 $('wholeSong').onclick = () => { P.from = 0; P.to = P.song.bars.length - 1; setup(); };
