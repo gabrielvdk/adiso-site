@@ -142,5 +142,26 @@ export function startPosition(song) {
   return out;
 }
 
+/**
+ * Where a hand lies at a given beat: the keys under fingers 1..5 for the stretch of the song
+ * between two hand moves (shifts). Returns [{finger, pitch}] or null when the hand doesn't play.
+ */
+export function positionAt(song, hand, beat) {
+  const g = steps(song, { hands: hand });
+  if (!g.length) return null;
+  let i = 0;
+  while (i + 1 < g.length && g[i + 1][0].beat <= beat + 1e-6) i++;
+  let j = i;
+  while (j > 0 && !g[j].some((n) => n.shift)) j--;
+  const first = g[j].find((n) => n.finger) ?? g[j][0];
+  const thumb = thumbAt(first.pitch, first.finger ?? 1, hand);
+  const keys = [];
+  for (let f = 1; f <= 5; f++) keys.push({ finger: f, pitch: whitePitch(thumb + (f - 1) * (hand === 'L' ? -1 : 1)) });
+  for (let k = j; k < g.length && (k === j || !g[k].some((n) => n.shift)); k++) {
+    for (const n of g[k]) if (n.finger && (n.hand ?? 'R') === hand) keys[n.finger - 1].pitch = n.pitch;
+  }
+  return keys;
+}
+
 const WHITE_PC = [0, 2, 4, 5, 7, 9, 11];
 export const whitePitch = (step) => 60 + Math.floor(step / 7) * 12 + WHITE_PC[((step % 7) + 7) % 7];

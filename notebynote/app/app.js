@@ -3,7 +3,7 @@ import { WaitMode, TempoMode, steps, barRange, songLength, dutchName, dutchNameW
 import { Midi, RIGHT_NAV, LEFT_NAV } from './midi.js';
 import { StaffView } from './staff.js';
 import { builtinSongs, LEVELS } from './songs.js';
-import { startPosition as handStartPosition } from './fingering.js';
+import { startPosition as handStartPosition, positionAt } from './fingering.js';
 import { musicXmlText, partsOf, importMusicXml } from './musicxml.js';
 import * as store from './store.js';
 import { tone, click, audioTimeOf, ownSound } from './audio.js';
@@ -500,7 +500,7 @@ function setup() {
   P.staff.scrollTo(a);
   const intro = {
     listen: 'Luister eerst hoe het klinkt en kijk welke toetsen oplichten.',
-    position: 'Leg je hand op de goede plek voordat je begint.',
+    position: 'Leg je hand op de goede plek. Daarna speel je het liedje stap voor stap, met de hand in beeld. Wil je meteen spelen? Druk op Start.',
     wait: 'De app wacht op elke noot. Neem rustig de tijd om te lezen.',
     tempo: P.planStep === 'solo' && !P.metro ? 'Helemaal zelf: geen metronoom en geen lampjes. Na één maat aftellen begint het.' : P.metro ? 'Speel mee met de metronoom. Na één maat aftellen begint het.' : 'Zonder metronoom: na één maat aftellen speel je op je eigen gevoel.',
   }[P.mode];
@@ -563,6 +563,7 @@ function onStepChanged() {
   if (P.lastWrong == null) coachCurrent();
   P.stepStartedAt = performance.now();
   scheduleHint();
+  showPlayingHand();
 }
 
 /** Tells the child what to do for the current note: finger, hand moves. */
@@ -571,13 +572,13 @@ function coachCurrent() {
   const n = cur[0];
   const hand = (x) => ((x.hand ?? 'R') === 'L' ? 'links' : 'rechts');
   if (cur.length > 1) {
-    const fingers = $('fingers').checked ? ` (vingers ${cur.map((x) => `${x.finger ?? '?'} ${hand(x)}`).join(', ')})` : '';
+    const fingers = $('fingers').checked || P.mode === 'position' ? ` (vingers ${cur.map((x) => `${x.finger ?? '?'} ${hand(x)}`).join(', ')})` : '';
     // The microphone hears one note at a time; wait mode also accepts the notes of a chord one after another.
     if (inputMode() === 'mic') message(`Akkoord van ${cur.length} noten. De microfoon hoort één noot tegelijk: speel ze rustig na elkaar${fingers}.`);
     else message(`Akkoord: speel ${cur.length} noten tegelijk${fingers}.`);
   } else if (n.shift && n.finger) {
     message(`Let op: je hand verhuist! Speel deze noot met vinger ${n.finger}${P.hands === 'RL' ? ` ${hand(n)}` : ''}.`);
-  } else if ($('fingers').checked && n.finger) {
+  } else if (($('fingers').checked || P.mode === 'position') && n.finger) {
     message(`Speel de blauwe noot met vinger ${n.finger}${P.hands === 'RL' ? ` ${hand(n)}` : ''}.`);
   } else {
     message('Speel de blauwe noot.');
@@ -645,8 +646,9 @@ function finishWait() {
   P.staff.scrollTo(section()[0]);
   const stars = w.stars;
   const whole = P.from === 0 && P.to === P.song.bars.length - 1;
-  const planId = P.hands;
-  if (whole && stars >= 2) store.markStep(P.song.id, planId, stars);
+  const planId = P.mode === 'position' ? 'position' : P.hands;
+  if (whole && stars >= 2) store.markStep(P.song.id, planId, P.mode === 'position' ? 0 : stars);
+  hideHandLayer();
   const praise = stars === 3 ? 'Super gelezen!' : stars === 2 ? 'Goed gedaan!' : 'Gelukt! Nog een keer, dan gaat het nog beter.';
   const lines = [`${w.correct} goed, ${w.wrong} mis${w.hints ? `, ${w.hints} keer hulp nodig` : ''}.`];
   if (!whole) lines.push('Je hebt een stukje geoefend. Speel het hele stuk om je oefenplan af te vinken.');
@@ -829,8 +831,8 @@ function showPositionTarget() {
   if (!t) {
     store.markStep(P.song.id, 'position');
     renderPlan();
-    message('Je hand staat klaar! Laat hem zo liggen en begin met spelen.', 'good');
-    P.running = false;
+    message('Je hand staat klaar! Laat hem zo liggen: nu speel je het liedje, stap voor stap.', 'good');
+    P.timers.push(setTimeout(() => { if (P.mode === 'position' && !P.wait) startHandPlay(); }, 1400));
     return;
   }
   const handName = t.hand === 'L' ? 'linkerhand' : 'rechterhand';
@@ -839,7 +841,38 @@ function showPositionTarget() {
   message(`Leg je ${handName} op ${marksWord()}. Speel nu met vinger ${t.finger} (${fname}) de ${dutchName(t.pitch, P.song.key < 0)}${letter ? ` (letter ${letter})` : ''}.`);
 }
 
+/** Hand position, part two: play the song step by step while the hand on screen follows along. */
+function startHandPlay() {
+  stopRun();
+  $('result').hidden = true;
+  P.running = true;
+  P.position = null;
+  startWait();
+}
+
+/** Draws the hand(s) where they lie for the current note, with the finger that plays lit. */
+function showPlayingHand() {
+  const w = P.wait;
+  if (P.mode !== 'position' || !w || w.finished) { hideHandLayer(); return; }
+  const beat = w.current[0].beat;
+  const hands = [];
+  for (const h of ['R', 'L']) {
+    if (!P.hands.includes(h)) continue;
+    const keys = positionAt(P.song, h, beat);
+    if (!keys) continue;
+    const now = w.remaining.find((n) => (n.hand ?? 'R') === h);
+    hands.push({ hand: h, keys, on: now?.finger ?? 0 });
+  }
+  if (settings.handView === 'numbers') {
+    hideHandLayer();
+    const screen = new Map();
+    for (const h of hands) for (const k of h.keys) screen.set(k.pitch, { cls: 'hint', label: k.finger });
+    keyboard.set(screen);
+  } else showHandLayer(hands);
+}
+
 function onPositionNote(pitch) {
+  if (P.wait) { onWaitNote(pitch); return; }
   const t = P.position?.[P.posIndex];
   if (!t) return;
   if (pitch === t.pitch) { P.posIndex++; showPositionTarget(); return; }
@@ -909,7 +942,7 @@ $('barTo').onchange = () => { P.to = Number($('barTo').value); P.from = Math.min
 $('wholeSong').onclick = () => { P.from = 0; P.to = P.song.bars.length - 1; setup(); };
 $('names').onchange = () => { settings.names = $('names').checked; store.saveSettings(); setup(); };
 $('fingers').onchange = () => { settings.fingers = $('fingers').checked; store.saveSettings(); setup(); };
-$('startBtn').onclick = () => startRun();
+$('startBtn').onclick = () => (P.mode === 'position' ? startHandPlay() : startRun());
 $('stopBtn').onclick = () => { stopRun(); setup(); };
 window.addEventListener('resize', () => { if (!$('view-song').hidden && P.song && !P.running) setup(); });
 
