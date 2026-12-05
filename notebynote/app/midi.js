@@ -4,6 +4,8 @@ import { parseMessage } from './music.js';
 /** 0-based channels Casio LK keyboards use for "navigate" key lights (channel 4 right, 3 left). */
 export const RIGHT_NAV = 3;
 export const LEFT_NAV = 2;
+/** How many key lights the keyboard shows at once (the Casio LK drops the oldest beyond about 10). */
+export const MAX_LIGHTS = 8;
 
 export class Midi extends EventTarget {
   constructor() {
@@ -60,8 +62,15 @@ export class Midi extends EventTarget {
     this.send([0x80 | channel, note, 0], t + ms);
   }
 
-  /** Lights exactly these keys (Map pitch -> channel) and turns off the rest. */
+  /**
+   * Lights exactly these keys (Map pitch -> channel) and turns off the rest.
+   * The Casio keeps only about 10 key lights on: each new one pushes out the oldest. So never ask for
+   * more than MAX_LIGHTS; with more, keep the keys nearest the middle (the screen still shows them all).
+   */
   setLights(wanted) {
+    if (wanted.size > MAX_LIGHTS) {
+      wanted = new Map([...wanted].sort((x, y) => Math.abs(x[0] - 64) - Math.abs(y[0] - 64)).slice(0, MAX_LIGHTS));
+    }
     for (const [p, ch] of this.lit) if (wanted.get(p) !== ch) this.send([0x80 | ch, p, 0]);
     for (const [p, ch] of wanted) if (this.lit.get(p) !== ch) this.send([0x90 | ch, p, 64]);
     this.lit = new Map(wanted);
