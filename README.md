@@ -11,6 +11,8 @@ Website van Adiso, uitgever van apps. Statisch, gehost op GitHub Pages.
 - `/notebynote/app/`: de app zelf. Niet hier bewerken: de bron staat in [my-first-piano](https://github.com/gabrielvdk/my-first-piano) (`web/`); kopieer met `node web/publish.mjs ../adiso-site`.
 - `/throwtozero/` en `/en/throwtozero/`: Throw to Zero (dartscorebord in de browser)
 - `/throwtozero/app/`: de app zelf. Niet hier bewerken: de bron staat in [ThrowToZero](https://github.com/gabrielvdk/ThrowToZero); kopieer met `node publish.mjs ../adiso-site`.
+- `/rolltogoal/` en `/en/rolltogoal/`: Roll to Goal (knikkerspel in de browser, ook als Android-app)
+- `/rolltogoal/app/`: het spel zelf. Niet hier bewerken: de bron staat lokaal in `marble-run`; bouw en kopieer met `npm run build && node publish.mjs ../adiso-site`.
 
 Het contactadres staat niet als geheel in de HTML; `assets/contact.js` stelt het in de browser samen (simpele spambescherming zonder server).
 

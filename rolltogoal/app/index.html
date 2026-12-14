@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#12172E" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Roll to Goal" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="preload" href="./fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <title>Roll to Goal</title>
+  <script type="module" crossorigin src="./assets/index-CY_BPT11.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-bVU4tLCN.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div id="gemCount" class="chip">0</div>
+        <div id="speed" class="chip">» 0%</div>
+        <div id="powerups"></div>
+      </div>
+      <div class="hud-center">
+        <div id="levelLabel">Level 1</div>
+        <div class="bar"><div id="progress"></div></div>
+      </div>
+      <div class="hud-right">
+        <div id="lives"></div>
+        <button id="pauseBtn" class="icon-btn" aria-label="Pauze">❚❚</button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="menu" class="screen menu-screen">
+      <div class="menu-chips">
+        <div class="chip"><span class="dia"></span><span id="menuGems">0</span></div>
+        <div id="menuRank" class="chip">Rang 1</div>
+        <button id="soundBtn" class="icon-btn" aria-label="Geluid uit zetten">
+          <svg class="svg-ic on-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+          <svg class="svg-ic off-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>
+        </button>
+      </div>
+      <div class="panel menu-panel">
+        <div class="brand">
+          <img src="./icon.svg" alt="" />
+          <h1>Roll to <span>Goal</span></h1>
+        </div>
+        <p class="tagline">Veeg de bal. Haal de finish.</p>
+        <div class="level-box">
+          <div id="menuEyebrow" class="eyebrow"></div>
+          <div id="menuBig" class="level-big"></div>
+          <div id="menuSub" class="level-sub hidden"></div>
+          <div id="menuBarWrap" class="bar"><div id="menuBar"></div></div>
+        </div>
+        <button id="playBtn" class="big-btn">Spelen</button>
+        <div class="seg" role="group" aria-label="Spelmodus">
+          <button data-mode="levels" class="on">Levels</button>
+          <button data-mode="endless">Eindeloos</button>
+          <button data-mode="race">Race</button>
+        </div>
+        <div class="menu-grid">
+          <button id="levelsBtn" class="small-btn">Werelden</button>
+          <button id="journeyBtn" class="small-btn">Reis</button>
+          <button id="ballsBtn" class="small-btn">Ballen</button>
+          <button id="upgradesBtn" class="small-btn">Upgrades</button>
+        </div>
+        <div class="menu-foot">
+          <button id="resetBtn" class="link-btn">Reset voortgang</button>
+          <span id="credit">Gemaakt door Papa</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="reset" class="screen hidden">
+      <div class="panel">
+        <h2 id="resetTitle">Voortgang wissen?</h2>
+        <p id="resetText" class="tagline"></p>
+        <button id="resetNo" class="big-btn">Nee, terug</button>
+        <button id="resetYes" class="small-btn danger-btn"></button>
+      </div>
+    </div>
+
+    <div id="levels" class="screen hidden">
+      <div class="panel wide">
+        <h2>Werelden</h2>
+        <div id="levelGrid" class="scroll worlds"></div>
+        <button class="small-btn back-btn">Terug</button>
+      </div>
+    </div>
+
+    <div id="skill" class="screen hidden">
+      <div class="panel skill-card">
+        <div id="skWorld" class="skill-world"></div>
+        <div id="skIcon" class="skill-icon"></div>
+        <div class="skill-new">Nieuwe vaardigheid</div>
+        <h2 id="skName"></h2>
+        <p id="skText" class="tagline"></p>
+        <ol id="skHow" class="skill-how"></ol>
+        <button id="skGo" class="big-btn">Begrijp ik!</button>
+      </div>
+    </div>
+
+    <div id="journey" class="screen hidden">
+      <div class="panel wide">
+        <h2>Reis</h2>
+        <div class="xp">
+          <div class="xp-top"><span id="jRank"></span><span id="jXp"></span></div>
+          <div class="bar"><div id="jBar"></div></div>
+        </div>
+        <p class="tagline">Elke rit geeft XP. Bij elke nieuwe rang krijg je een beloning.</p>
+        <div id="journeyList" class="scroll list"></div>
+        <button class="small-btn back-btn">Terug</button>
+      </div>
+    </div>
+
+    <div id="balls" class="screen hidden">
+      <div class="panel wide">
+        <h2>Ballen</h2>
+        <div class="wallet"></div>
+        <div class="scroll">
+          <p class="tagline">Haal nieuwe levels om meer ballen vrij te spelen.</p>
+          <div id="ballGrid" class="grid balls"></div>
+          <p class="tagline">Bijzondere ballen koop je met diamanten.</p>
+          <div id="shopGrid" class="grid balls"></div>
+          <p class="tagline">Reisballen verdien je met XP.</p>
+          <div id="journeyGrid" class="grid balls"></div>
+          <p class="tagline">Sporen achter je bal, ook van de reis.</p>
+          <div id="trailGrid" class="grid trails"></div>
+        </div>
+        <button class="small-btn back-btn">Terug</button>
+      </div>
+    </div>
+
+    <div id="races" class="screen hidden">
+      <div class="panel wide">
+        <h2>Race</h2>
+        <p class="tagline">3 rondes zo snel als je kunt. Versla je eigen ghost!</p>
+        <div id="raceGrid" class="grid"></div>
+        <button class="small-btn back-btn">Terug</button>
+      </div>
+    </div>
+
+    <div id="upgrades" class="screen hidden">
+      <div class="panel wide">
+        <h2>Upgrades</h2>
+        <div class="wallet"></div>
+        <div id="upgradeList" class="scroll list"></div>
+        <button class="small-btn back-btn">Terug</button>
+      </div>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <div class="panel">
+        <h2>Pauze</h2>
+        <button id="resumeBtn" class="big-btn">Verder</button>
+        <div class="row">
+          <button id="restartBtn" class="small-btn">Opnieuw</button>
+          <button id="quitBtn" class="small-btn">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="results" class="screen hidden">
+      <div class="panel results">
+        <h2 id="resTitle"></h2>
+        <div id="resHero"></div>
+        <div id="resRows" class="res-rows"></div>
+        <div class="res-total"><span>Je diamanten</span><b id="resWallet">◆ 0</b></div>
+        <div class="xp">
+          <div class="xp-top"><span id="resRank"></span><span id="resXp"></span></div>
+          <div class="bar"><div id="resXpBar"></div></div>
+        </div>
+        <div id="resUnlocks" class="res-unlocks"></div>
+        <button id="resNext" class="big-btn"></button>
+        <div class="row">
+          <button id="resRetry" class="small-btn">Opnieuw</button>
+          <button id="resList" class="small-btn hidden">Circuits</button>
+          <button id="resMenu" class="small-btn">Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
