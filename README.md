@@ -14,6 +14,11 @@ Website van Adiso, uitgever van apps. Statisch, gehost op GitHub Pages.
 - `/rolltogoal/` en `/en/rolltogoal/`: Roll to Goal (knikkerspel in de browser, ook als Android-app)
 - `/rolltogoal/app/`: het spel zelf. Niet hier bewerken: de bron staat lokaal in `marble-run`; bouw en kopieer met `npm run build && node publish.mjs ../adiso-site`.
 
+## Delen (Open Graph)
+Elke pagina heeft tags voor een mooie preview bij delen, met een eigen afbeelding per app en taal in `assets/og/`.
+- `node tools/og-images.mjs` maakt de afbeeldingen (1200x630) opnieuw met Edge zonder venster; nieuwe app: voeg hem toe aan `APPS` in dat script.
+- `node tools/og-tags.mjs` zet de tags op alle pagina's en in de bron van de webapps (ThrowToZero, my-first-piano/web, marble-run). Draai het na het toevoegen van een pagina.
+
 Het contactadres staat niet als geheel in de HTML; `assets/contact.js` stelt het in de browser samen (simpele spambescherming zonder server).
 
 ## DNS voor adiso.nl (GitHub Pages)
