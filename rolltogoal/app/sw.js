@@ -1,11 +1,11 @@
 // Gemaakt door publish.mjs: niet met de hand bewerken.
-const CACHE_NAME = 'roll-to-goal-mxns6wm6';
+const CACHE_NAME = 'roll-to-goal-mxns7fjq';
 const ASSETS = [
   "./",
-  "./assets/index-BgIFfINm.js",
   "./assets/index-bVU4tLCN.css",
-  "./assets/web-CTD2bvBL.js",
-  "./assets/web-Qm0ACaXx.js",
+  "./assets/index-CVhH8FRx.js",
+  "./assets/web-CYBDS4JU.js",
+  "./assets/web-DsfkmMv8.js",
   "./fonts/figtree-latin-ext.woff2",
   "./fonts/figtree-latin.woff2",
   "./fonts/OFL-Figtree.txt",
