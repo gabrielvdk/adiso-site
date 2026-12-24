@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://adiso.nl/';
-const APPS = ['notetoself', 'plantoshop', 'notebynote', 'throwtozero', 'rolltogoal'];
-const NAMES = { notetoself: 'Note to Self', plantoshop: 'Plan to Shop', notebynote: 'Note by Note', throwtozero: 'Throw to Zero', rolltogoal: 'Roll to Goal', adiso: 'Adiso' };
+const APPS = ['notetoself', 'plantoshop', 'notebynote', 'throwtozero', 'rolltogoal', 'drivetolog'];
+const NAMES = { notetoself: 'Note to Self', plantoshop: 'Plan to Shop', notebynote: 'Note by Note', throwtozero: 'Throw to Zero', rolltogoal: 'Roll to Goal', drivetolog: 'Drive to Log', adiso: 'Adiso' };
 
 // web-app sources outside this repo: <source file> -> <path on the site>
 const SOURCES = {

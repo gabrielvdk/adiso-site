@@ -23,6 +23,8 @@ export const APPS = {
     tag: { nl: ['Gooi.', 'Wij tellen.'], en: ['You throw.', 'We count.'] } },
   rolltogoal: { name: 'Roll to Goal', icon: 'rolltogoal-icon.svg', shot: { nl: 'rtg-play.png', en: 'rtg-play.png' },
     tag: { nl: ['Veeg de bal.', 'Haal de finish.'], en: ['Swipe the ball.', 'Reach the goal.'] } },
+  drivetolog: { name: 'Drive to Log', icon: 'drivetolog-icon.svg', shot: { nl: 'dtl-phone-nl.png', en: 'dtl-phone-nl.png' }, phone: true, soon: true,
+    tag: { nl: ['Jij rijdt.', 'De app noteert.'], en: ['You drive.', 'The app logs.'] } },
 };
 
 const FONT = `@font-face{font-family:Figtree;src:url('${asset('fonts/figtree-latin.woff2')}') format('woff2');font-weight:300 900}
@@ -53,7 +55,7 @@ h1 span{display:block;color:#FF6A1F}
 function homePage(lang) {
   const h = lang === 'nl' ? 'Kleine apps die één ding<br>heel goed doen' : 'Small apps that do<br>one thing really well';
   const sub = lang === 'nl' ? 'Snel, eerlijk over je privacy en zonder advertenties.' : 'Fast, honest about your privacy and free of ads.';
-  const icons = Object.values(APPS).map((a) => `<img src="${asset(a.icon)}">`).join('');
+  const icons = Object.values(APPS).filter((a) => !a.soon).map((a) => `<img src="${asset(a.icon)}">`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><style>${FONT}
 body{background:#fff;color:#1A1B21;padding:64px 72px;box-sizing:border-box}
 .logo{height:64px}

@@ -7,6 +7,8 @@ Website van Adiso, uitgever van apps. Statisch, gehost op GitHub Pages.
 - `/notetoself/privacy/` en `/en/notetoself/privacy/`: privacybeleid (Play Store en Google OAuth-verificatie)
 - `/plantoshop/` en `/en/plantoshop/`: Plan to Shop (Android, Google Play)
 - `/plantoshop/privacy/`, `/plantoshop/account-verwijderen/` (en `/en/plantoshop/privacy/`, `/en/plantoshop/delete-account/`): privacybeleid en account verwijderen (Play Store)
+- `/drivetolog/` en `/en/drivetolog/`: Drive to Log (Android, in ontwikkeling; nog niet op de homepage)
+- `/drivetolog/privacy/` en `/en/drivetolog/privacy/`: privacybeleid (Google OAuth en later Play Store)
 - `/notebynote/` en `/en/notebynote/`: Note by Note (pianoapp in de browser)
 - `/notebynote/app/`: de app zelf. Niet hier bewerken: de bron staat in [my-first-piano](https://github.com/gabrielvdk/my-first-piano) (`web/`); kopieer met `node web/publish.mjs ../adiso-site`.
 - `/throwtozero/` en `/en/throwtozero/`: Throw to Zero (dartscorebord in de browser)
