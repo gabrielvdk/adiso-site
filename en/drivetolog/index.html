@@ -48,31 +48,94 @@
 
   <div class="wrap">
     <section>
-      <h2>How it works</h2>
+      <h2>Your car is the on/off switch</h2>
+      <p class="lead">You choose your car once. After that you get in, drive off and the app does the rest. No need to open it.</p>
+      <ol class="steps">
+        <li><strong>Getting in</strong>Your phone connects to your car and the trip starts.</li>
+        <li><strong>Departure</strong>The app checks once where you are.</li>
+        <li><strong>On the road</strong>The app stays quiet. It keeps no GPS track of its own, which saves battery.</li>
+        <li><strong>Getting out</strong>One more location check, and the trip is logged with address and distance.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Work or private? The app works it out</h2>
+      <p class="lead">You only get a question when it is not sure.</p>
+      <div class="shots framed" tabindex="0" role="group" aria-label="Screens of the app">
+        <figure>
+          <img src="../../assets/dtl-nl-vraag.png" data-zoom alt="One question per place: One tap: work or private. Your answer also counts next time." width="540" height="1170" loading="lazy">
+          <figcaption><strong>One question per place</strong>One tap: work or private. Your answer also counts next time.</figcaption>
+        </figure>
+        <figure>
+          <img src="../../assets/dtl-nl-rit.png" data-zoom alt="See why: Every trip shows the reason. Not right? Change it." width="540" height="1170" loading="lazy">
+          <figcaption><strong>See why</strong>Every trip shows the reason. Not right? Change it.</figcaption>
+        </figure>
+        <figure>
+          <img src="../../assets/dtl-nl-rapport.png" data-zoom alt="Ready for your employer: Email the overview, or share it through another app." width="540" height="1170" loading="lazy">
+          <figcaption><strong>Ready for your employer</strong>Email the overview, or share it through another app.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
       <div class="features">
         <div class="feature">
-          <h3>Starts by itself</h3>
-          <p>The trip starts when your phone connects to your car, and ends when you get out.</p>
+          <h3>Learns your regular places</h3>
+          <p>The app recognises home and your workplace by itself, usually within a week.</p>
         </div>
         <div class="feature">
-          <h3>Work or private</h3>
-          <p>The app recognises home, work and familiar places. It only asks when in doubt.</p>
+          <h3>Looks at the whole day</h3>
+          <p>From a client to home is work. From the sports club to home is private.</p>
         </div>
         <div class="feature">
-          <h3>Ready every week</h3>
-          <p>On Monday the overview is ready as PDF and Excel, to send from your own mail app.</p>
+          <h3>Notices gaps</h3>
+          <p>Is your car somewhere else than after the last trip? The app adds the missing trip for you to check.</p>
         </div>
         <div class="feature">
-          <h3>Light on battery</h3>
-          <p>The app only looks up your location at departure and arrival, not during the whole trip.</p>
+          <h3>Uses your calendar, if you like</h3>
+          <p>An appointment with a location helps to recognise a new place. This is off by default.</p>
         </div>
       </div>
+    </section>
+
+    <section>
+      <h2>A complete overview every Monday</h2>
+      <p class="lead">With date, addresses, type of trip and distance, as a PDF to read and Excel to process.</p>
+      <figure class="paper">
+        <div class="scroll" tabindex="0" role="group" aria-label="Example overview"><img src="../../assets/dtl-nl-overzicht.png" data-zoom alt="Example of a weekly overview in Dutch: four rows with date, from, to, type of trip, odometer readings and kilometres. Private trips have no address." width="1684" height="470" loading="lazy"></div>
+        <figcaption>Example for a company car (in Dutch)</figcaption>
+      </figure>
+      <div class="features">
+        <div class="feature">
+          <h3>Your own car with an allowance</h3>
+          <p>Only your work trips, with your allowance per kilometre. Private trips are left out.</p>
+        </div>
+        <div class="feature">
+          <h3>Company car</h3>
+          <p>All trips, with calculated odometer readings. Private trips only as kilometres, without addresses.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What the app asks for</h2>
+      <table class="rights">
+        <thead><tr><th scope="col">Access</th><th scope="col">Needed?</th><th scope="col">What for</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Location, always</th><td>Yes</td><td>Where you are at departure and arrival, even when the app is closed</td></tr>
+          <tr><th scope="row">Bluetooth</th><td>Recommended</td><td>Choosing your car from your paired devices</td></tr>
+          <tr><th scope="row">Notifications</th><td>Recommended</td><td>One message on Monday</td></tr>
+          <tr><th scope="row">Calendar</th><td>No</td><td>Recognising a new place from an appointment</td></tr>
+          <tr><th scope="row">Google account</th><td>No</td><td>Backup in your own Google Drive</td></tr>
+        </tbody>
+      </table>
+      <p class="lead after">You need a phone with Android 12 or later, and a car with Bluetooth.</p>
     </section>
 
     <section id="privacy">
       <h2>Your trips stay yours</h2>
       <div class="privacy-box">
-        <p>Your trips are stored on your phone. A backup in your own Google Drive is optional. No servers of our own, no tracking and no ads.</p>
+        <p>Your trips are stored on your phone. Adiso has no server and does not receive them. To look up addresses and distances, only separate points go to the map services, without your name. No tracking and no ads.</p>
         <p><a href="privacy/index.html">Read the full privacy policy →</a></p>
       </div>
     </section>
@@ -88,5 +151,6 @@
     <footer>© 2026 <a href="../../en/index.html">Adiso</a> · <a href="privacy/index.html">Privacy policy</a></footer>
   </div>
   <script src="../../assets/contact.js" defer></script>
+  <script src="../../assets/lightbox.js" defer></script>
 </body>
 </html>
