@@ -235,7 +235,7 @@ export function undo(state) {
 }
 
 /**
- * Laat de actieve DartBot maximaal 3 pijlen gooien (zonder automatisch Volgende te klikken).
+ * Laat de actieve DartBot maximaal 3 pijlen gooien (zonder de beurt door te geven).
  */
 export function playBotTurn(state, rng = Math.random) {
   let current = state;
@@ -247,8 +247,50 @@ export function playBotTurn(state, rng = Math.random) {
     !current.currentTurn.busted &&
     current.currentTurn.darts.length < 3
   ) {
-    const dart = pickBotDart(current, rng);
-    current = throwDart(current, dart.sector, dart.multiplier);
+    current = playBotDart(current, rng);
   }
   return current;
+}
+
+/** Laat de actieve DartBot precies één pijl gooien (voor het pijl-voor-pijl tempo). */
+export function playBotDart(state, rng = Math.random) {
+  const active = state.players[state.activePlayerIndex];
+  if (!active?.isBot || state.finished || state.currentTurn.busted || state.currentTurn.darts.length >= 3) return state;
+  const dart = pickBotDart(state, rng);
+  return throwDart(state, dart.sector, dart.multiplier);
+}
+
+/**
+ * Speelt alle botbeurten en geeft de beurt meteen door, tot er weer een mens aan de beurt is
+ * (of de bot het potje heeft gewonnen).
+ */
+export function playBotsUntilHuman(state, rng = Math.random) {
+  let current = state;
+  if (current.players.every((p) => p.isBot)) return current;
+  while (!current.finished && current.players[current.activePlayerIndex].isBot) {
+    current = nextTurn(playBotTurn(current, rng));
+  }
+  return current;
+}
+
+/**
+ * Stapt één handeling van een mens terug: een botbeurt gaat in zijn geheel mee terug,
+ * zodat je nooit midden in de beurt van de bot belandt.
+ */
+export function undoToHuman(state) {
+  let current = undo(state);
+  while (current.undoStack.length && current.players[current.activePlayerIndex].isBot) {
+    current = undo(current);
+  }
+  return current;
+}
+
+/** De laatste beurt van de bot, als die direct voor de huidige speler gooide; anders null. */
+export function getPreviousBotTurn(state) {
+  if (state.finished) return null;
+  const count = state.players.length;
+  const player = state.players[(state.activePlayerIndex - 1 + count) % count];
+  if (!player.isBot) return null;
+  const turn = (player.x01 || player.cricket).turns.at(-1);
+  return turn ? { player, turn } : null;
 }

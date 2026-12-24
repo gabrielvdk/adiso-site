@@ -5,13 +5,15 @@ import {
   canFinishWithTotal,
   createMatch,
   getActiveX01EffectiveScore,
+  getPreviousBotTurn,
   getThreeDartAverage,
   isPossibleTurnTotal,
   nextTurn,
-  playBotTurn,
+  playBotDart,
+  playBotsUntilHuman,
   throwDart,
   throwTurnTotal,
-  undo,
+  undoToHuman,
 } from './engine.js';
 import {
   createEmptyStats,
@@ -58,9 +60,11 @@ const ui = {
   botAverage: store.preferences.botAverage || 50,
   botMpr: store.preferences.botMpr || 2,
   botAdaptive: Boolean(store.preferences.botAdaptive),
+  botPace: store.preferences.botPace === 'darts' ? 'darts' : 'instant',
   newPlayerDraft: '',
   editingIdx: null, // index in roster waarvan de naam bewerkt wordt
-  inputMode: store.preferences.inputMode || 'pad',
+  inputMode: store.preferences.inputMode || 'rows',
+  inputAsked: Boolean(store.preferences.inputAsked), // eenmalige vraag bij het eerste potje
   totalDraft: '',
   inputMenuOpen: false,
   finishPrompt: null, // { total } bij Beurttotaal: met de hoeveelste pijl uitgegooid?
@@ -110,11 +114,13 @@ function persistPrefs() {
       doubleOut: ui.doubleOut,
       cricketBull: ui.cricketBull,
       inputMode: ui.inputMode,
+      inputAsked: ui.inputAsked,
       lastRoster: ui.roster.map((r) => r.id),
       botEnabled: ui.botEnabled,
       botAverage: ui.botAverage,
       botMpr: ui.botMpr,
       botAdaptive: ui.botAdaptive,
+      botPace: ui.botPace,
     },
   };
   saveStore(store);
@@ -187,10 +193,18 @@ function getEffectiveRoster() {
 }
 
 function startNewMatch() {
+  stopBotTimer();
   const roster = getEffectiveRoster();
   if (!ui.roster.length) {
     showSnack('Voeg eerst een speler toe');
     document.getElementById('new-player-input')?.focus();
+    return;
+  }
+  // Eenmalig, bij het eerste potje: hoe wil je scoren?
+  if (!ui.inputAsked) {
+    ui.modal = 'input-pick';
+    render();
+    document.querySelector('[data-pick-input].active')?.focus();
     return;
   }
   persistPrefs();
@@ -221,6 +235,7 @@ function commitMatchResultIfNeeded() {
 }
 
 function exitToLobby() {
+  stopBotTimer();
   commitMatchResultIfNeeded();
   wakeLock.setEnabled(false);
   ui.screen = 'lobby';
@@ -239,24 +254,58 @@ function handleThrow(sector, multiplier) {
   render();
 }
 
+/* Tempo van de bot: direct de score, of pijl voor pijl */
+
+const BOT_DART_MS = 750;
+const BOT_PASS_MS = 900;
+let botTimer = null;
+
+function stopBotTimer() {
+  clearTimeout(botTimer);
+  botTimer = null;
+}
+
+function isBotActive(match) {
+  return !match.finished && match.players[match.activePlayerIndex].isBot;
+}
+
+function scheduleBotStep() {
+  stopBotTimer();
+  if (!ui.match || !isBotActive(ui.match)) return;
+  const { busted, darts } = ui.match.currentTurn;
+  const turnDone = busted || darts.length >= 3;
+  botTimer = setTimeout(() => {
+    ui.match = turnDone ? nextTurn(ui.match) : playBotDart(ui.match);
+    render();
+    scheduleBotStep();
+  }, turnDone ? BOT_PASS_MS : BOT_DART_MS);
+}
+
 function handleNextTurn() {
   if (!ui.match || ui.match.finished) return;
+  // Tijdens de botbeurt betekent dit "overslaan"; pas na de eerste pijl, zodat dubbel tikken niets doet
   if (ui.match.currentTurn.darts.length === 0) return;
+  stopBotTimer();
+  if (isBotActive(ui.match)) {
+    ui.match = playBotsUntilHuman(ui.match);
+    render();
+    return;
+  }
 
   ui.match = nextTurn(ui.match);
   ui.multiplier = 1;
   ui.totalDraft = '';
 
-  const active = ui.match.players[ui.match.activePlayerIndex];
-  if (active?.isBot && !ui.match.finished) {
-    ui.match = playBotTurn(ui.match);
-  }
+  // De bot geeft de beurt altijd zelf door; de banner toont wat hij gooide
+  if (ui.botPace === 'instant') ui.match = playBotsUntilHuman(ui.match);
   render();
+  scheduleBotStep();
 }
 
 function handleUndo() {
   if (!ui.match || ui.match.undoStack.length === 0) return;
-  ui.match = undo(ui.match);
+  stopBotTimer();
+  ui.match = undoToHuman(ui.match);
   ui.matchSaved = false;
   ui.multiplier = 1;
   ui.totalDraft = '';
@@ -349,6 +398,33 @@ function setTheme(theme) {
 
 /* ---------------- Rendering: Lobby ---------------- */
 
+function currentBotChoice() {
+  if (!ui.botEnabled) return 'none';
+  return ui.botPace;
+}
+
+function renderBotChoices() {
+  const full = ui.roster.length >= 4;
+  const choices = [
+    { id: 'none', title: 'Geen bot', sub: 'Alleen echte spelers' },
+    { id: 'instant', title: 'Bot met directe score', sub: 'Geen wachttijd, jij bent meteen weer' },
+    { id: 'darts', title: 'Bot die pijl voor pijl gooit', sub: 'Kijk mee, ± 3 seconden per beurt' },
+  ];
+  const current = full ? 'none' : currentBotChoice();
+  return choices.map((c) => {
+    const disabled = full && c.id !== 'none';
+    return `
+      <button class="group-row clickable ${c.id === current ? 'selected' : ''}" role="radio" aria-checked="${c.id === current}" data-bot-choice="${c.id}" ${disabled ? 'disabled' : ''}>
+        <div class="row-main">
+          <span class="row-title">${c.title}</span>
+          <span class="row-sub">${disabled ? 'Maximaal 4 spelers bereikt' : c.sub}</span>
+        </div>
+        <span class="radio-dot" aria-hidden="true"></span>
+      </button>
+    `;
+  }).join('');
+}
+
 function renderLobby() {
   const roster = getEffectiveRoster();
   const availableSaved = store.players.filter(
@@ -428,6 +504,11 @@ function renderLobby() {
         </section>
 
         <section>
+          <div class="section-label">Oefenen met DartBot</div>
+          <div class="group" role="radiogroup" aria-label="DartBot">
+            ${renderBotChoices()}
+          </div>
+
           <div class="section-label">Spelers (1 t/m 4)</div>
           <div class="group">
             ${ui.roster.map((p, idx) => ui.editingIdx === idx ? `
@@ -511,23 +592,6 @@ function renderLobby() {
               </div>
             </div>
           ` : ''}
-
-          <div class="section-label">Oefenen</div>
-          <div class="group">
-            <button
-              class="group-row clickable"
-              data-action="toggle-bot"
-              role="switch"
-              aria-checked="${ui.botEnabled}"
-              ${ui.roster.length >= 4 && !ui.botEnabled ? 'disabled' : ''}
-            >
-              <div class="row-main">
-                <span class="row-title">Speel tegen DartBot</span>
-                <span class="row-sub">${ui.roster.length >= 4 && !ui.botEnabled ? 'Maximaal 4 spelers bereikt' : 'Voeg een oefen-tegenstander toe'}</span>
-              </div>
-              <span class="switch ${ui.botEnabled ? 'on' : ''}"></span>
-            </button>
-          </div>
         </section>
       </div>
     </main>
@@ -550,6 +614,27 @@ function formatSavedSummary(id, name) {
 }
 
 /* ---------------- Rendering: Match View ---------------- */
+
+function renderBotBanner(match) {
+  if (isBotActive(match)) {
+    const { darts, turnPoints, busted } = match.currentTurn;
+    const points = match.mode === 'cricket' || !darts.length ? '' : busted ? ' (bust)' : ` (${turnPoints})`;
+    return `
+      <div class="turn-banner" role="status">
+        <span><strong>${escapeHtml(match.players[match.activePlayerIndex].name)}</strong> gooit${darts.length ? ` ${darts.map((d) => d.label).join(' · ')}${points}` : '…'}</span>
+      </div>
+    `;
+  }
+  const last = getPreviousBotTurn(match);
+  if (!last) return '';
+  const { player, turn } = last;
+  const result = match.mode === 'cricket' ? '' : turn.busted ? ' (bust)' : ` (${turn.points})`;
+  return `
+    <div class="turn-banner" role="status">
+      <span><strong>${escapeHtml(player.name)}</strong> gooide ${turn.darts.map((d) => d.label).join(' · ')}${result}</span>
+    </div>
+  `;
+}
 
 function renderX01Board(match) {
   const soloClass = match.players.length === 1 ? 'solo' : '';
@@ -598,24 +683,18 @@ function renderX01Board(match) {
         }).join('')}
       </div>
 
-      ${match.currentTurn.busted ? `
+      ${match.currentTurn.busted && !activePlayer.isBot ? `
         <div class="turn-banner bust">
           <strong>BUST! Score blijft ${activePlayer.x01.score}.</strong>
           <span>Tik op Volgende of Ongedaan maken.</span>
         </div>
-      ` : activePlayer.isBot && !match.finished ? `
-        <div class="turn-banner">
-          <span><strong>${escapeHtml(activePlayer.name)}</strong> gooide ${match.currentTurn.darts.map((d) => d.label).join(' · ')} (${match.currentTurn.turnPoints}).</span>
-          <span class="tag orange">Tik op Volgende</span>
-        </div>
-      ` : ''}
+      ` : renderBotBanner(match)}
     </div>
   `;
 }
 
 function renderCricketBoard(match) {
   const activeIdx = match.activePlayerIndex;
-  const activePlayer = match.players[activeIdx];
 
   return `
     <div class="board-pane">
@@ -664,12 +743,7 @@ function renderCricketBoard(match) {
         </table>
       </div>
 
-      ${activePlayer.isBot && !match.finished ? `
-        <div class="turn-banner">
-          <span><strong>${escapeHtml(activePlayer.name)}</strong> gooide ${match.currentTurn.darts.map((d) => d.label).join(' · ')}.</span>
-          <span class="tag orange">Tik op Volgende</span>
-        </div>
-      ` : ''}
+      ${renderBotBanner(match)}
     </div>
   `;
 }
@@ -689,15 +763,16 @@ function renderInputPane(match) {
     : `Volgende → ${nextPlayer.name}`;
 
   // Bij Beurttotaal is de grote knop "Invoeren" zolang de beurt nog leeg is
+  const botActive = isBotActive(match);
   const totalEntry = mode === 'total' && !activePlayer.isBot && turn.darts.length === 0 && !match.finished;
   const canNext = totalEntry ? ui.totalDraft !== '' && !ui.finishPrompt : !match.finished && turn.darts.length >= 1;
-  const buttonLabel = totalEntry
+  const buttonLabel = botActive ? 'Overslaan' : totalEntry
     ? (match.players.length === 1 ? 'Invoeren' : `Invoeren → ${nextPlayer.name}`)
     : nextLabel;
 
   let body;
-  if (mode === 'total' && !activePlayer.isBot) {
-    body = renderTotalInput(match, { locked: match.finished, draft: ui.totalDraft, finishPrompt: ui.finishPrompt });
+  if (mode === 'total') {
+    body = renderTotalInput(match, { locked: match.finished || botActive, waitingFor: botActive ? escapeHtml(activePlayer.name) : '', draft: ui.totalDraft, finishPrompt: ui.finishPrompt });
   } else if (mode === 'rows') {
     body = renderRowsInput(match, { locked, hint });
   } else if (mode === 'board') {
@@ -706,7 +781,7 @@ function renderInputPane(match) {
     body = renderPadInput(match, { locked, multiplier: ui.multiplier, hint });
   }
 
-  const showSlots = !(mode === 'total' && !activePlayer.isBot);
+  const showSlots = mode !== 'total';
 
   return `
     <section class="input-pane mode-${mode}">
@@ -742,6 +817,7 @@ function renderInputMenu(match) {
       <button class="dd-trigger" data-action="toggle-input-menu" aria-haspopup="listbox" aria-expanded="${ui.inputMenuOpen}" title="Invoer wisselen">
         ${ICONS.input}
         <span class="dd-label">${INPUT_MODES[current].label}</span>
+        <span class="dd-short">${INPUT_MODES[current].short}</span>
         <span class="dd-caret" aria-hidden="true">${ICONS.caret}</span>
       </button>
       ${ui.inputMenuOpen ? `
@@ -956,6 +1032,30 @@ function renderSettingsModal() {
   `;
 }
 
+function renderInputPickModal() {
+  const current = currentInputMode();
+  return `
+    <div class="backdrop" data-action="close-modal-backdrop">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Hoe wil je scoren?">
+        <div class="sheet-head">
+          <h3>Hoe wil je scoren?</h3>
+          <button class="icon-btn on-surface" data-action="close-modal" aria-label="Sluiten">${ICONS.close}</button>
+        </div>
+        <div class="input-grid">
+          ${availableInputModes(ui.mode).map((m) => `
+            <button class="mode-btn ${m === current ? 'active' : ''}" data-pick-input="${m}">
+              ${ICONS['mode_' + m]}
+              <span>${INPUT_MODES[m].label}</span>
+              <small>${INPUT_MODES[m].sub}</small>
+            </button>
+          `).join('')}
+        </div>
+        <p class="input-pick-hint">We vragen dit één keer. Wisselen kan altijd rechtsboven tijdens het potje.</p>
+      </div>
+    </div>
+  `;
+}
+
 function renderConfirmExitModal() {
   return `
     <div class="backdrop" data-action="close-modal-backdrop">
@@ -981,6 +1081,8 @@ function render() {
     html += renderStatsModal();
   } else if (ui.modal === 'settings') {
     html += renderSettingsModal();
+  } else if (ui.modal === 'input-pick') {
+    html += renderInputPickModal();
   } else if (ui.modal === 'confirm-exit') {
     html += renderConfirmExitModal();
   }
@@ -1003,7 +1105,7 @@ appEl.addEventListener('click', (e) => {
 
   const {
     mode, mult, sector, directSector, directMult, action, removePlayer, addSaved, setTheme: themeVal,
-    hit, editPlayer, inputMode, totalKey, totalQuick, finishDarts,
+    hit, editPlayer, inputMode, pickInput, botChoice, totalKey, totalQuick, finishDarts,
   } = target.dataset;
 
   if (hit) {
@@ -1018,6 +1120,22 @@ appEl.addEventListener('click', (e) => {
     const input = document.getElementById('rename-input');
     input?.focus();
     input?.select();
+    return;
+  }
+
+  if (pickInput) {
+    ui.inputAsked = true;
+    ui.modal = null;
+    setInputMode(pickInput);
+    startNewMatch();
+    return;
+  }
+
+  if (botChoice) {
+    ui.botEnabled = botChoice !== 'none';
+    if (ui.botEnabled) ui.botPace = botChoice;
+    persistPrefs();
+    render();
     return;
   }
 
@@ -1105,13 +1223,6 @@ appEl.addEventListener('click', (e) => {
       ui.botAdaptive = action === 'bot-adaptive';
       persistPrefs();
       render();
-      break;
-    case 'toggle-bot':
-      if (ui.roster.length < 4 || ui.botEnabled) {
-        ui.botEnabled = !ui.botEnabled;
-        persistPrefs();
-        render();
-      }
       break;
     case 'start-match':
       startNewMatch();
