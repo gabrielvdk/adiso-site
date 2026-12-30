@@ -21,6 +21,8 @@ Elke pagina heeft tags voor een mooie preview bij delen, met een eigen afbeeldin
 - `node tools/og-images.mjs` maakt de afbeeldingen (1200x630) opnieuw met Edge zonder venster; nieuwe app: voeg hem toe aan `APPS` in dat script.
 - `node tools/og-tags.mjs` zet de tags op alle pagina's en in de bron van de webapps (ThrowToZero, my-first-piano/web, marble-run). Draai het na het toevoegen van een pagina.
 
+Bezoekers zonder Nederlands in hun browsertalen zien op de Nederlandse pagina's een balkje naar de Engelse versie (`assets/language.js`). Nieuwe Nederlandse pagina: neem dat script op, naast de EN-knop.
+
 Het contactadres staat niet als geheel in de HTML; `assets/contact.js` stelt het in de browser samen (simpele spambescherming zonder server).
 
 ## DNS voor adiso.nl (GitHub Pages)
